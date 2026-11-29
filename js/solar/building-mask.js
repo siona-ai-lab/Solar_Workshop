@@ -1,0 +1,206 @@
+/* Surfaces opaques dans le repère Est/Nord/Haut du champ. Les ombres sont
+ * découpées sur la surface finie. Une couverture partielle ne vaut pas occultation. */
+(function(root,factory){
+  if(typeof module==='object' && module.exports) module.exports=factory(require('../terrain.js'));
+  else root.SolarBuildingMask=factory(root.SolarTerrain);
+})(globalThis,function(Terrain){
+  const dot=(a,b)=>a.reduce((v,x,i)=>v+x*b[i],0);
+  const sub=(a,b)=>a.map((v,i)=>v-b[i]);
+  const add=(a,b,k=1)=>a.map((v,i)=>v+k*b[i]);
+  const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+  const unit=a=>a.map(v=>v/Math.hypot(...a));
+  // Inverse numérique de la même projection que celle de l'éditeur.
+  function position(e,n,seed){
+    const p={...seed};
+    for(let k=0;k<3;k++){
+      const o=Terrain.lv95(p), a=Terrain.lv95({...p,lat:p.lat+0.0001}), b=Terrain.lv95({...p,lng:p.lng+0.0001});
+      const x=a.easting-o.easting,y=a.northing-o.northing,u=b.easting-o.easting,v=b.northing-o.northing;
+      const de=e-o.easting,dn=n-o.northing,det=x*v-y*u;
+      p.lat+=0.0001*(de*v-dn*u)/det; p.lng+=0.0001*(dn*x-de*y)/det;
+    }
+    return p;
+  }
+  function prepare(field,data,local){
+    if(!data)return null;
+    const groups=[];
+    for(const item of data.buildings){
+      if(item.id===data.excluded)continue;
+      const obj=item.object, base=(field.terrainAltitudeM??0)+(field.heightM??0);
+      const vertices=obj.vertices.map(v=>{
+        const xyz=v.map((x,i)=>x/item.unitsPerMeter+obj.origin[i]);
+        return local(field.center,position(xyz[0],xyz[1],field.center),xyz[2]-base);
+      });
+      const tris=Object.values(obj.faces).flat().map(indices=>indices.map(i=>vertices[i]));
+      const low=[Infinity,Infinity,Infinity],high=low.map(()=>-Infinity);
+      for(const p of vertices)for(let i=0;i<3;i++){low[i]=Math.min(low[i],p[i]);high[i]=Math.max(high[i],p[i]);}
+      groups.push({tris,low,high});
+    }
+    return {groups,complete:data.complete,observerCoverage:data.observerCoverage,width:field.widthM,length:field.lengthM,az:field.azimuthDeg*Math.PI/180};
+  }
+  function inBuffer(mask,p){
+    const s=Math.sin(mask.az),c=Math.cos(mask.az);
+    return Math.hypot(Math.max(0,Math.abs(p[0]*c-p[1]*s)-mask.width/2),
+      Math.max(0,Math.abs(p[0]*s+p[1]*c)-mask.length/2))<=300;
+  }
+  function split(poly,plane){
+    const yes=[],no=[];
+    for(let i=0;i<poly.length;i++){
+      const a=poly[i],b=poly[(i+1)%poly.length],da=plane(a),db=plane(b);
+      (da>=0?yes:no).push(a);
+      if((da>=0)!==(db>=0)){const p=add(a,sub(b,a),da/(da-db));yes.push(p);no.push(p);}
+    }
+    return [yes,no];
+  }
+  // Le cône depuis l'observateur (ou le prisme parallèle pour le Soleil)
+  // coupe le plan du panneau derrière le triangle. Les quatre demi-espaces
+  // imposent à la fois l'intersection dans la face et l'ordre des surfaces.
+  function shadow(tri,eye,dir){
+    const [a,b,c]=tri,n=cross(sub(b,a),sub(c,a));
+    const side=dot(n,eye?sub(eye,a):dir);
+    if(Math.abs(side)<1e-9)return null;
+    const planes=[p=>-Math.sign(side)*dot(n,sub(p,a))-1e-7];
+    for(let i=0;i<3;i++){
+      const q=tri[i],edge=sub(tri[(i+1)%3],q);
+      const axis=cross(edge,eye?sub(eye,q):dir);
+      const sign=Math.sign(dot(axis,sub(tri[(i+2)%3],q)));
+      planes.push(p=>sign*dot(axis,sub(p,q)));
+    }
+    return planes;
+  }
+  function subtractShadow(patches,planes){
+    if(!planes)return patches;
+    const result=[];
+    for(const patch of patches){
+      if(planes.some(f=>patch.every(p=>f(p)<0))){result.push(patch);continue;}
+      let inside=patch;const outside=[];
+      for(const plane of planes){
+        const [yes,no]=split(inside,plane);
+        if(no.length>=3)outside.push(no);
+        inside=yes;if(inside.length<3)break;
+      }
+      if(inside.length<3)result.push(patch);else result.push(...outside);
+    }
+    return result.filter(poly=>poly.some((p,i)=>Math.hypot(...cross(sub(p,poly[0]),sub(poly[(i+1)%poly.length],poly[0])))>0));
+  }
+  function rayBox(p,d,g,max){
+    let lo=0,hi=max;
+    for(let i=0;i<3;i++){
+      if(Math.abs(d[i])<1e-12){if(p[i]<g.low[i]||p[i]>g.high[i])return false;continue;}
+      const a=(g.low[i]-p[i])/d[i],b=(g.high[i]-p[i])/d[i];
+      lo=Math.max(lo,Math.min(a,b)); hi=Math.min(hi,Math.max(a,b));
+      if(lo>hi)return false;
+    }
+    return true;
+  }
+  function intersectsRay(p,d,tri,max,accept){
+    const [a,b,c]=tri,ab=sub(b,a),ac=sub(c,a),h=cross(d,ac),det=dot(ab,h);
+    if(Math.abs(det)<1e-12)return false;
+    const s=sub(p,a),u=dot(s,h)/det,q=cross(s,ab),v=dot(d,q)/det;
+    if(u<0||v<0||u+v>1)return false;
+    const t=dot(ac,q)/det;
+    return t>1e-6 && t<max-1e-6 && accept(add(p,d,t));
+  }
+  function filter(prep,sun,helpers,terrain){
+    const mask=prep.mask,{panel,target,relief}=prep;
+    const groups=mask?.groups||[];
+    const buildingsComplete=!mask||(mask.observerCoverage?.[prep.observerId]??mask.complete);
+    if(!relief && !groups.length && buildingsComplete)return null;
+    if(!prep.visible){
+      let patches=[panel.corners];
+      const all=[...panel.corners,target], low=[0,1,2].map(i=>Math.min(...all.map(p=>p[i]))),high=[0,1,2].map(i=>Math.max(...all.map(p=>p[i])));
+      for(const group of groups){
+        if(group.low.some((v,i)=>v>high[i]||group.high[i]<low[i]))continue;
+        for(const tri of group.tris){
+          const next=subtractShadow(patches,shadow(tri,target,null));
+          if(next.length<100)patches=next; // garder un sur-ensemble si découpage trop complexe
+          if(!patches.length)break;
+        }
+        if(!patches.length)break;
+      }
+      if(relief && patches.length){
+        patches=patches.filter(corners=>!terrain.blocksObserver(relief,{corners},target));
+        prep.terrainShadow=!patches.length;
+      }
+      prep.visible=patches;
+    }
+    const clear=()=>({status:'clear',message:'Trajets de réflexion masqués par les bâtiments.'});
+    if(prep.terrainShadow)return {status:'clear',message:'Terrain entre le champ et l’observateur.'};
+    if(!prep.visible.length)return clear();
+    const rad=Math.PI/180,spread=prep.beamSpreadDeg*rad/2,radius=sun.radiusDeg*rad;
+    const reflected=helpers.reflect(sun.vector,panel.normal);
+    const up=sub([0,0,1],sun.vector.map(value=>value*sun.vector[2]));
+    const highest=Math.hypot(...up)>1e-8
+      ? add(sun.vector.map(value=>value*Math.cos(radius)),unit(up),Math.sin(radius))
+      : sun.vector;
+    const possible=[];
+    let missingTerrain=relief?.unavailable;
+    // Un rayon libre est un témoin suffisant. Un rayon intercepté ne suffit
+    // pas à déclarer toute la surface et tout le disque solaire masqués.
+    for(const poly of prep.visible){
+      const best=helpers.closest(poly,panel.normal,target,reflected);
+      if(best.angleRad>spread+radius+1e-9)continue;
+      possible.push(poly);
+      for(const p of [best.point,...poly]){
+        const toEye=sub(target,p),dist=Math.hypot(...toEye),out=unit(toEye);
+        const ideal=helpers.reflect(out,panel.normal),theta=helpers.angle(ideal,sun.vector);
+        if(theta>spread+radius+1e-9)continue;
+        const step=Math.min(radius,theta);
+        const tangent=sub(ideal,sun.vector.map(x=>x*dot(ideal,sun.vector)));
+        const incident=theta<1e-10?sun.vector:add(sun.vector.map(x=>x*Math.cos(step)),unit(tangent),Math.sin(step));
+        if(!buildingsComplete)continue;
+        const blocked=(d,max,accept)=>groups.some(g=>rayBox(p,d,g,max)&&g.tris.some(t=>intersectsRay(p,d,t,max,accept)));
+        if(blocked(out,dist,()=>true))continue;
+        if(relief){
+          if(!prep.terrainRays)prep.terrainRays=new Map();
+          const key=p.join(',');
+          if(!prep.terrainRays.has(key)){
+            if(prep.terrainRays.size>=128)prep.terrainRays.clear();
+            prep.terrainRays.set(key,terrain.sight(relief,p,out,dist));
+          }
+          const outgoing=prep.terrainRays.get(key);
+          if(outgoing==='missing')missingTerrain=true;
+          if(outgoing!=='free')continue;
+        }
+        const rays=relief?[incident,sun.vector,highest]:[incident];
+        for(const ray of rays){
+          if(ray[2]<=0||dot(ray,panel.normal)<=0||helpers.angle(ray,ideal)>spread+1e-9)continue;
+          if(blocked(ray,Infinity,q=>inBuffer(mask,q)))continue;
+          if(!relief)return null;
+          const incoming=terrain.sight(relief,p,ray,Infinity);
+          if(incoming==='free')return null;
+          if(incoming==='missing')missingTerrain=true;
+        }
+      }
+    }
+    if(!possible.length)return clear();
+    // Le disque solaire est contenu dans une pyramide de quatre directions.
+    // Si un triangle couvre les quatre directions, sa convexité garantit
+    // l'occultation pour toutes les directions intermédiaires.
+    const s=sun.vector,u=unit(cross(s,Math.abs(s[2])<0.9?[0,0,1]:[1,0,0])),v=cross(s,u),k=Math.tan(radius);
+    const dirs=[[-1,-1],[-1,1],[1,-1],[1,1]].map(([i,j])=>add(add(s,u,k*i),v,k*j));
+    if(relief && terrain.blocksSun(relief,possible,dirs))return {status:'clear',message:'Soleil masqué par le relief.'};
+    let remaining=possible;
+    for(const group of groups){
+      const extent=Math.max(...panel.corners.map(p=>Math.hypot(...p)));
+      const reach=Math.hypot(...group.low.map((v,i)=>Math.max(Math.abs(v),Math.abs(group.high[i]))))+extent;
+      const margin=extent+reach*Math.tan(radius)*2;
+      if(!rayBox([0,0,0],s,{low:group.low.map(v=>v-margin),high:group.high.map(v=>v+margin)},Infinity))continue;
+      if(group.high[2]<Math.min(...panel.corners.map(p=>p[2])))continue;
+      for(const tri of group.tris){
+        if(!tri.every(p=>inBuffer(mask,p)))continue;
+        const shadows=dirs.map(d=>shadow(tri,null,d));
+        if(shadows.some(p=>!p))continue;
+        // Un changement de côté du plan du triangle invalide la preuve convexe.
+        const n=cross(sub(tri[1],tri[0]),sub(tri[2],tri[0]));
+        if(!dirs.every(d=>dot(n,d)*dot(n,s)>0))continue;
+        const next=subtractShadow(remaining,shadows.flat());
+        if(next.length<100)remaining=next;
+        if(!remaining.length)return clear();
+      }
+    }
+    if(!buildingsComplete)return {status:'indeterminate',message:'Couverture des bâtiments ou bâtiment porteur à vérifier.'};
+    if(relief)return {status:'indeterminate',message:missingTerrain?'Couverture du relief incomplète.':'Visibilité avec le relief indéterminée.'};
+    return {status:'indeterminate',message:'Masque partiel : aucun trajet libre confirmé.'};
+  }
+  return {prepare,filter,position};
+});

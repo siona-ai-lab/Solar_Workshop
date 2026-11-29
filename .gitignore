@@ -1,0 +1,10 @@
+.DS_Store
+node_modules/
+test-results/
+*.log
+.local-data/
+__pycache__/
+
+# Données générées et projets de démonstration locaux
+data/batiments/sion/
+examples/

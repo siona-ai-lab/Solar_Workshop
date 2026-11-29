@@ -1,0 +1,88 @@
+{
+  "id": "swissbuildings3d_3_0_2020_1306-12",
+  "collection": "ch.swisstopo.swissbuildings3d_3_0",
+  "type": "Feature",
+  "stac_version": "0.9.0",
+  "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+      [
+        [
+          7.300874,
+          46.2493486
+        ],
+        [
+          7.3009428,
+          46.2223619
+        ],
+        [
+          7.3576437,
+          46.2224172
+        ],
+        [
+          7.357603,
+          46.249404
+        ],
+        [
+          7.300874,
+          46.2493486
+        ]
+      ]
+    ]
+  },
+  "bbox": [
+    7.300874,
+    46.2223619,
+    7.3576437,
+    46.249404
+  ],
+  "properties": {
+    "datetime": "2020-01-01T00:00:00Z",
+    "created": "2024-06-05T04:16:37.142799Z",
+    "updated": "2025-01-28T02:46:19.886943Z"
+  },
+  "links": [
+    {
+      "rel": "self",
+      "href": "https://data.geo.admin.ch/api/stac/v0.9/collections/ch.swisstopo.swissbuildings3d_3_0/items/swissbuildings3d_3_0_2020_1306-12"
+    },
+    {
+      "rel": "root",
+      "href": "https://data.geo.admin.ch/api/stac/v0.9/"
+    },
+    {
+      "rel": "parent",
+      "href": "https://data.geo.admin.ch/api/stac/v0.9/collections/ch.swisstopo.swissbuildings3d_3_0"
+    },
+    {
+      "rel": "collection",
+      "href": "https://data.geo.admin.ch/api/stac/v0.9/collections/ch.swisstopo.swissbuildings3d_3_0"
+    },
+    {
+      "rel": "alternate",
+      "title": "STAC Browser",
+      "type": "text/html",
+      "href": "https://data.geo.admin.ch/browser/index.html#/collections/ch.swisstopo.swissbuildings3d_3_0/items/swissbuildings3d_3_0_2020_1306-12"
+    }
+  ],
+  "assets": {
+    "swissbuildings3d_3_0_2020_1306-12_2056_5728.dwg.zip": {
+      "type": "application/x.dwg+zip",
+      "href": "https://data.geo.admin.ch/ch.swisstopo.swissbuildings3d_3_0/swissbuildings3d_3_0_2020_1306-12/swissbuildings3d_3_0_2020_1306-12_2056_5728.dwg.zip",
+      "created": "2024-06-05T04:16:37.282544Z",
+      "updated": "2025-01-28T02:37:18.089004Z",
+      "proj:epsg": 2056,
+      "geoadmin:variant": "tiled",
+      "checksum:multihash": "1220CDD083342FE1514098EA5A6D39E802CEABE73F328D2453D923E4BBCC5355D5E5"
+    },
+    "swissbuildings3d_3_0_2020_1306-12_2056_5728.gdb.zip": {
+      "type": "application/x.filegdb+zip",
+      "href": "https://data.geo.admin.ch/ch.swisstopo.swissbuildings3d_3_0/swissbuildings3d_3_0_2020_1306-12/swissbuildings3d_3_0_2020_1306-12_2056_5728.gdb.zip",
+      "created": "2024-06-05T04:36:20.728566Z",
+      "updated": "2025-01-28T02:46:19.886943Z",
+      "proj:epsg": 2056,
+      "geoadmin:variant": "tiled",
+      "checksum:multihash": "12209BB6AA7756C120803771301A7D2B7AA812D48A2669EED65B80A44B2AD09413B9"
+    }
+  }
+}

@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Dessinez et préparez vos champs solaires sur une carte de Suisse. Prototype Siona AI, stockage dans votre navigateur.">
+  <meta name="theme-color" content="#030609">
+  <title>Atelier solaire · Siona AI</title>
+  <link rel="icon" href="assets/sun.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="css/styles.css?v=siona-1">
+  <script defer src="js/english.js"></script>
+  <script defer src="js/i18n.js"></script>
+  <script defer src="vendor/leaflet/leaflet.js"></script>
+  <script defer src="js/geometry.js"></script>
+  <script defer src="js/project.js?v=terrain-1.0"></script>
+  <script defer src="js/terrain.js"></script>
+  <script defer src="js/solar/building-domain.js"></script>
+  <script defer src="js/solar/building-mask.js"></script>
+  <script defer src="js/building-ui.js"></script>
+  <script defer src="js/solar/relief.js"></script>
+  <script defer src="js/relief-ui.js"></script>
+  <script defer src="js/solar/sun.js"></script>
+  <script defer src="js/solar/reflection.js"></script>
+  <script defer src="js/solar/assessment.js"></script>
+  <script defer src="js/solar/annual.js"></script>
+  <script defer src="js/solar/annual-runner.js"></script>
+  <script defer src="js/annual-ui.js?v=decision-1.0"></script>
+  <script defer src="js/map-editor.js?v=terrain-1.0"></script>
+  <script defer src="js/app.js?v=terrain-1.0"></script>
+</head>
+<body>
+  <a class="skip-link" href="#draw-field">Aller à l’éditeur</a>
+  <header class="app-header">
+    <a class="brand" href="./" aria-label="Siona AI, atelier solaire"><img src="assets/siona-mark-200.webp" alt="" width="200" height="163"><span>Siona <b>AI</b><small>ATELIER SOLAIRE</small></span></a>
+    <div class="header-context"><span class="eyebrow">ÉTUDE D’IMPLANTATION</span><span class="prototype-badge">Prototype · réflexion</span></div>
+    <nav aria-label="Actions du projet" class="header-actions">
+      <select id="ui-language" class="button secondary" aria-label="Langue / Language">
+        <option value="fr" lang="fr">Français</option><option value="en" lang="en">English</option>
+      </select>
+      <button id="help-open" class="button quiet">Guide</button>
+      <button id="import-project" class="button secondary">Ouvrir un projet</button>
+      <button id="export-project" class="button primary"><span aria-hidden="true">↓</span> Exporter le projet</button>
+      <input type="file" id="import-file" accept=".json,application/json" hidden>
+    </nav>
+  </header>
+  <main class="workspace">
+    <aside class="project-panel" aria-label="Projet et champs solaires">
+      <div class="project-heading"><span class="eyebrow">VOTRE PROJET</span><button id="new-project" class="text-button">Nouveau</button></div>
+      <label class="sr-only" for="project-name">Nom du projet</label><input id="project-name" class="project-name" maxlength="120" value="Nouveau projet" required>
+      <p id="save-status" class="save-status" role="status">Sauvegarde dans ce navigateur</p>
+      <button id="recover-project" class="button secondary full" hidden>Récupérer la sauvegarde</button>
+      <div class="project-stats"><div><strong id="field-count">0</strong><span>champs solaires</span></div><div><strong id="total-area">0 <small>m²</small></strong><span>emprise cumulée</span></div></div>
+      <p class="stats-note">Champs sans chevauchement. Bords en contact autorisés.</p>
+      <div class="section-heading"><h1>Champs solaires</h1><span id="list-count" class="count-badge">0</span></div>
+      <button id="draw-field" class="button primary full"><span aria-hidden="true">＋</span> Dessiner un champ</button>
+      <button id="add-center" class="button secondary full">Ajouter au centre de la carte</button>
+      <div id="field-list" class="field-list" aria-label="Liste des champs"></div>
+      <div id="empty-list" class="empty-list"><span class="empty-glyph" aria-hidden="true">▱</span><strong>Votre étude commence ici</strong><p>Localisez votre site, puis dessinez le premier rectangle.</p></div>
+      <div class="section-heading observer-heading"><h2>Points d’observation</h2><span id="observer-count" class="count-badge">0</span></div>
+      <button id="place-observer" class="button primary full" aria-pressed="false">＋ Placer un observateur</button>
+      <button id="observer-center" class="button secondary full">Ajouter au centre</button>
+      <div id="observer-list" class="observer-list" aria-label="Liste des observateurs"></div>
+      <p id="observer-empty" class="input-help">Fenêtre, balcon, terrasse… Ajoutez les lieux à examiner.</p>
+      <a href="#simulation" class="button secondary full simulation-link">↓ Calculer une réflexion</a>
+      <a href="#annual-panel" class="button secondary full simulation-link">↓ Étudier une année</a>
+    </aside>
+    <section class="map-panel" aria-label="Carte de dessin des champs">
+      <div class="map-toolbar">
+        <form id="search-form" class="search-form" role="search"><label class="sr-only" for="location-search">Rechercher une adresse ou une localité suisse</label><span aria-hidden="true">⌕</span><input id="location-search" type="search" placeholder="Adresse ou localité en Suisse" autocomplete="off" minlength="2" maxlength="200"><button class="button search-button" type="submit" aria-label="Rechercher">→</button></form>
+        <label class="check-label"><input id="use-buildings" type="checkbox"> Bâtiments 3D</label>
+        <label class="check-label"><input id="use-relief" type="checkbox"> Relief</label><div class="history-controls"><button id="undo" class="icon-button" aria-label="Annuler la dernière modification" title="Annuler (Ctrl / ⌘ Z)" disabled>↶</button><button id="redo" class="icon-button" aria-label="Rétablir la modification" title="Rétablir (Ctrl / ⌘ Maj Z)" disabled>↷</button></div>
+      </div>
+      <div id="search-results" class="search-results" aria-label="Résultats de recherche" hidden></div>
+      <div id="map" tabindex="0" aria-label="Carte interactive. Dessinez deux coins opposés ou ajoutez un champ au centre, puis modifiez ses valeurs dans le panneau."></div>
+      <div id="draw-instruction" class="draw-instruction" hidden><span>Cliquez sur deux coins opposés du rectangle.</span><button id="cancel-draw" class="text-button">Annuler <kbd>Échap</kbd></button></div>
+      <div class="map-bottom-toolbar"><div class="basemap-switch" role="group" aria-label="Fond de carte"><button data-basemap="aerial" aria-pressed="true">Photo aérienne</button><button data-basemap="map" aria-pressed="false">Carte</button><button data-basemap="blank" aria-pressed="false">Sans fond</button></div><button id="fit-fields" class="button map-fit" title="Voir tous les champs">⌖ <span>Tout voir</span></button></div>
+      <div class="north-indicator" aria-hidden="true">N<span>↑</span></div>
+    </section>
+    <aside class="inspector" aria-label="Propriétés du champ sélectionné">
+      <div class="inspector-header"><span class="eyebrow">PROPRIÉTÉS DU CHAMP</span><span id="selected-indicator" class="selection-dot"></span></div>
+      <div id="empty-inspector" class="empty-inspector"><div class="drawing-illustration" aria-hidden="true"><span></span><i></i></div><h2>Dessinez votre installation</h2><p>Chaque rectangle représente l’emprise horizontale d’un champ solaire.</p><ol><li>Recherchez votre site.</li><li>Dessinez deux coins opposés.</li><li>Ajustez les dimensions et l’orientation.</li></ol><button id="help-empty" class="text-button">Voir les commandes →</button></div>
+      <form id="field-form" hidden>
+        <div class="field-title-row"><label class="sr-only" for="field-name">Nom du champ</label><input id="field-name" name="name" type="text" maxlength="120" required><label class="color-picker" title="Couleur du champ"><span class="sr-only">Couleur du champ</span><input id="field-color" name="color" type="color"></label></div>
+        <fieldset id="building-settings" hidden><legend>Masque des bâtiments</legend><label>Bâtiment porteur<select id="host-building"></select></label><p id="building-status" role="status"></p><button id="retry-buildings" type="button" hidden>Réessayer</button></fieldset><div class="field-summary"><strong id="field-area">—</strong><span>emprise horizontale</span></div>
+        <fieldset><legend>Dimensions au sol</legend><div class="form-grid"><label>Largeur <span>m</span><input id="field-width" name="widthM" type="number" min="0.5" max="2000" step="any" required lang="en-CH"></label><label>Profondeur <span>m</span><input id="field-length" name="lengthM" type="number" min="0.5" max="2000" step="any" required lang="en-CH"></label></div><p class="input-help">La profondeur suit la flèche d’orientation.</p></fieldset>
+        <fieldset><legend>Orientation / sens descendant</legend><label class="sr-only" for="field-azimuth">Orientation en degrés</label><div class="orientation-control"><button type="button" id="rotate-minus" class="button secondary" aria-label="Tourner de moins 5 degrés">−5°</button><div class="unit-input"><input id="field-azimuth" name="azimuthDeg" type="number" min="0" max="360" step="any" required lang="en-CH"><span>°</span></div><button type="button" id="rotate-plus" class="button secondary" aria-label="Tourner de plus 5 degrés">+5°</button></div><p class="input-help">0° nord · 90° est · 180° sud · 270° ouest. La flèche indique le côté bas de la surface.</p></fieldset>
+        <fieldset><legend>Surface réfléchissante 3D</legend><label>Inclinaison des panneaux <span>°</span><input id="field-inclination" name="inclinationDeg" type="number" min="0" max="89" step="any" placeholder="Non renseignée" lang="en-CH"></label><div class="form-grid"><label>Hauteur au centre <span>m</span><input id="field-height" name="heightM" type="number" min="0" max="500" step="any" placeholder="Inconnue" lang="en-CH"></label><label>Altitude terrain <span>m</span><input id="field-altitude" aria-describedby="field-altitude-status" name="terrainAltitudeM" type="number" min="-500" max="9000" step="any" placeholder="Inconnue" lang="en-CH"></label></div><div class="terrain-altitude-control"><p id="field-altitude-status" class="input-help" role="status"></p><button id="field-altitude-auto" type="button" class="text-button">Utiliser l’altitude automatique</button></div><p class="input-help">Surface plane continue : toiture ou panneaux coplanaires. Hauteur au centre ; altitude du terrain en LN02. Les rangées indépendantes et les inclinaisons au-delà de 85° nécessitent un autre modèle.</p>
+          <label class="beam-label">Élargissement du faisceau <span>°</span><input id="field-beam" name="beamSpreadDeg" type="number" min="0" max="90" step="any" required></label>
+          <p class="input-help">Ouverture totale due au matériau. 5° proposés, à adapter aux panneaux. Le diamètre solaire est ajouté par le moteur.</p>
+          <label class="check-label"><input id="field-confirmed" name="geometryConfirmed" type="checkbox"> Je confirme la surface continue, la hauteur au centre et le sens de pente.</label>
+          <p id="surface-summary" class="surface-summary" role="status"></p>
+          <svg id="surface-preview" viewBox="0 0 280 150" role="img" aria-label="Aperçu de la pente en coupe, du côté haut vers le côté bas"></svg>
+        </fieldset>
+        <details class="position-details"><summary>Position et notes</summary><div class="form-grid"><label>Latitude <span>°</span><input id="field-lat" name="lat" type="number" min="-80" max="80" step="any" required lang="en-CH"></label><label>Longitude <span>°</span><input id="field-lng" name="lng" type="number" min="-180" max="180" step="any" required lang="en-CH"></label></div><p class="input-help">Centre du rectangle · WGS84</p><label>Notes<textarea id="field-notes" name="notes" rows="3" maxlength="2000" placeholder="Toiture, variante, données à vérifier…"></textarea></label></details>
+        <p id="field-error" class="form-error" role="alert" hidden></p>
+        <div class="field-actions"><button id="duplicate-field" type="button" class="button secondary">Dupliquer</button><button id="focus-field" type="button" class="button secondary">Centrer</button><button id="delete-field" type="button" class="button danger" aria-label="Supprimer le champ sélectionné">Supprimer</button></div>
+      </form>
+      <section class="observer-inspector" aria-label="Propriétés de l’observateur">
+        <div class="inspector-header"><span class="eyebrow">POINT D’OBSERVATION</span></div>
+        <p id="observer-no-selection" class="input-help">Placez un point sur la carte pour définir son altitude et sa hauteur.</p>
+        <form id="observer-form" hidden>
+          <label>Nom du point<input id="observer-name" name="name" maxlength="120" required></label>
+          <div class="form-grid"><label>Latitude °<input id="observer-lat" name="lat" type="number" min="-80" max="80" step="any" required></label><label>Longitude °<input id="observer-lng" name="lng" type="number" min="-180" max="180" step="any" required></label></div>
+          <div class="form-grid"><label>Altitude terrain LN02 · m<input id="observer-altitude" aria-describedby="observer-altitude-status" name="terrainAltitudeM" type="number" min="-500" max="9000" step="any" placeholder="Inconnue"></label><label>Hauteur du point · m<input id="observer-height" name="heightM" type="number" min="0" max="200" step="any" placeholder="Inconnue"></label></div>
+          <div class="terrain-altitude-control"><p id="observer-altitude-status" class="input-help" role="status"></p><button id="observer-altitude-auto" type="button" class="text-button">Utiliser l’altitude automatique</button></div><p class="input-help">Saisissez la hauteur du point réellement observé (par exemple les yeux à une fenêtre), mesurée depuis le terrain. Une valeur vide reste inconnue.</p>
+          <p id="observer-error" class="form-error" role="alert" hidden></p>
+          <div class="field-actions"><button id="focus-observer" type="button" class="button secondary">Centrer</button><button id="delete-observer" type="button" class="button danger">Supprimer l’observateur</button></div>
+        </form>
+      </section>
+    </aside>
+  </main>
+  <section id="simulation" class="simulation-panel" aria-labelledby="simulation-title">
+    <div class="simulation-heading"><div><span class="eyebrow">CALCUL À UN INSTANT CHOISI</span><h2 id="simulation-title">Soleil et réflexions</h2></div><span class="prototype-badge">Surfaces planes · observateurs fixes</span></div>
+    <form id="simulation-form" class="simulation-controls">
+      <label>Date et heure en Suisse<input id="simulation-time" type="datetime-local" min="1901-01-01T00:00" max="2099-12-31T23:59:59" step="1" required></label>
+      <label id="time-occurrence-label" hidden>Heure répétée en automne<select id="time-occurrence"><option value="0">Première occurrence · heure d’été</option><option value="1">Seconde occurrence · heure d’hiver</option></select></label>
+      <button id="calculate" type="submit" class="button primary">Calculer les réflexions</button>
+      <button id="time-now" type="button" class="button secondary">Maintenant</button>
+    </form>
+    <p id="relief-notice" hidden><span id="relief-status" role="status" hidden></span> <button id="retry-relief" type="button" hidden>Réessayer</button></p>
+    <p id="time-error" class="form-error" role="alert" hidden></p>
+    <p class="simulation-assumptions">Réflexions potentielles, avec les masques de relief et des bâtiments selon les réglages de la carte, sans végétation ni météo. Pas de calcul d’intensité. Seule la partie du Soleil au-dessus de l’horizon géométrique (0°) et devant le panneau éclaire sa face. Calcul sans réfraction atmosphérique. Distance maximale champ–observateur : 2 km. Toutes les altitudes doivent partager la référence LN02.</p>
+    <p id="calculation-status" role="status">Complétez les surfaces et les points d’observation, puis lancez le calcul.</p>
+    <div id="calculation-results" hidden>
+      <div id="sun-summary" class="sun-summary"></div>
+      <p class="input-help">Sur la carte : direction du Soleil en or, reflet central en terre cuite pour le champ sélectionné. Longueur des traits illustrative ; les liaisons aux observateurs ne représentent pas le trajet exact sur la surface.</p>
+      <div class="result-scroll"><table class="reflection-table"><caption>Résultats par champ et point d’observation</caption><thead><tr><th>Champ</th><th>Observateur</th><th>Résultat</th><th>Écart minimal / demi-ouverture</th></tr></thead><tbody id="reflection-rows"></tbody></table></div>
+    </div>
+  </section>
+  <section id="annual-panel" class="simulation-panel annual-panel" aria-labelledby="annual-title" aria-busy="false">
+    <div class="simulation-heading"><div><span class="eyebrow">DURÉES PAR POINT D’OBSERVATION</span><h2 id="annual-title">Étude annuelle</h2></div><span class="prototype-badge">Plusieurs champs · une durée d’exposition</span></div>
+    <form id="annual-form" class="simulation-controls">
+      <label>Année étudiée<input id="annual-year" type="number" min="1902" max="2099" step="1" required></label>
+      <button id="annual-start" type="submit" class="button primary">Calculer l’année</button>
+      <button id="annual-cancel" type="button" class="button secondary" hidden>Annuler le calcul annuel</button>
+    </form>
+    <p class="simulation-assumptions">Durées cumulées par jour et par observateur, sans double comptage des reflets simultanés de plusieurs champs. Horizon géométrique à 0°, sans masque de relief ni réfraction atmosphérique.</p>
+    <div id="annual-progress-wrap" class="annual-progress-wrap" hidden><label class="sr-only" for="annual-progress">Progression du calcul annuel</label><progress id="annual-progress" max="1" value="0"></progress><span id="annual-progress-text">0 %</span></div>
+    <p id="annual-status" role="status">Ajoutez au moins un champ et un point d’observation, puis lancez l’étude annuelle.</p>
+    <div id="annual-results" hidden>
+      <div class="result-scroll decision-scroll" tabindex="0" role="region" aria-label="Tableau annuel, défilement horizontal possible">
+        <table class="reflection-table decision-table"><caption>Résultats annuels par point d’observation</caption>
+          <thead><tr><th scope="col">Observation</th><th scope="col">Surface totale<br><span>[m²]</span></th><th scope="col">Distance min.<br><span>[m]</span></th><th scope="col">Rapport dimension / distance max.</th><th scope="col">Angle de vision max.<br><span>[°]</span></th><th scope="col">Jours avec<br>moins de 30 min</th><th scope="col">Jours avec<br>30 à 60 min</th><th scope="col">Jours avec<br>plus de 60 min</th><th scope="col">Durée annuelle<br><span>[h]</span></th><th scope="col">Indicateur de risque</th></tr></thead>
+          <tbody id="annual-summary-rows"></tbody>
+        </table>
+      </div>
+      <p class="decision-note">Les valeurs orange signalent les repères à examiner. L’indicateur de risque repose sur les durées. Pour plusieurs champs : surface totale, distance minimale, rapport et angle maximaux calculés champ par champ.</p>
+      <p id="annual-partial-note" class="decision-note decision-incomplete-note" hidden>* Bilan partiel : les valeurs temporelles portent sur les reflets détectés ; les classes de jours peuvent changer. « À compléter » ne signifie pas absence de risque. Un dépassement déjà certain reste signalé comme critique.</p>
+      <p class="decision-note">Évaluation indicative, avec les masques de relief et des bâtiments en option, sans météo, intensité ni exclusion du Soleil direct. Ces repères ne sont pas des limites réglementaires.</p>
+      <div class="annual-exports">
+        <button id="annual-export-summary" class="button primary">↓ Exporter le tableau CSV</button>
+        <details class="annual-export-details"><summary>Exports détaillés</summary><div><button id="annual-export-daily" class="button secondary">Durées journalières CSV</button><button id="annual-export-intervals" class="button secondary">Intervalles par champ et fusionnés CSV</button></div></details>
+      </div>
+      <details id="annual-diagnostics-details" class="decision-details" hidden><summary>Données à vérifier</summary><ul id="annual-diagnostics"></ul></details>
+      <details class="decision-details"><summary>Repères et méthode d’évaluation</summary>
+        <p>Repères du tableau Blendtool : surface &lt; 10 m², distance &gt; 100 m, rapport dimension/distance &lt; 1/8, angle &lt; 6.5°. Les couleurs de ces colonnes sont indépendantes de l’indicateur temporel. Le guide Swissolar 2023 indique 1/9 ; nous retenons explicitement 1/8 pour ce tableau inspiré de Blendtool.</p>
+        <ul><li><strong>Non critique :</strong> moins de 20 h/an et aucun dépassement des repères temporels.</li><li><strong>Peu critique :</strong> 20 à 60 h/an, sans autre dépassement.</li><li><strong>Critique :</strong> plus de 60 h/an, plus de 60 jours à 30–60 min, plus de 20 jours au-delà de 60 min, ou plus de 120 min un jour (ce dernier critère suit le guide Swissolar).</li><li><strong>À compléter :</strong> bilan incomplet, sans dépassement certain établi.</li></ul>
+        <p>Les journées sans reflet détecté sont exclues des trois classes. 30 et 60 min exactement appartiennent à la classe centrale ; le choix à 30 min est conservateur par rapport au guide Swissolar. Les comparaisons utilisent les valeurs non arrondies. Dans un bilan partiel, une classe intermédiaire incertaine ne suffit pas à établir un dépassement.</p>
+        <p>Surface inclinée réelle et diagonale de chaque champ ; distance 3D du centre au point d’observation ; angle indicatif = 2 × atan(diagonale / (2 × distance)). Les extrema peuvent correspondre à des champs différents. Aucun rectangle global fictif n’est créé autour de plusieurs champs.</p>
+        <p>Calcul par minute sur l’année suisse, transitions détectées affinées à environ une seconde. Les épisodes entièrement entre deux échantillons peuvent être manqués. Le modèle reste limité à 2 km et aux surfaces continues confirmées.</p>
+        <p>Sources : <a href="https://www.blendtool.ch/#help" target="_blank" rel="noopener noreferrer">aide Blendtool</a> et <a href="https://pubdb.bfe.admin.ch/fr/publication/download/10403#page=41" target="_blank" rel="noopener noreferrer">guide Swissolar / SuisseEnergie 2023, p. 41–42</a>. L’adaptation à plusieurs champs est propre à Siona AI.</p>
+      </details>
+    </div>
+  </section>
+  <footer class="app-footer"><span><i class="status-dot"></i> Éditeur local <span class="footer-detail">· Champs indépendants</span></span><span id="map-status">Cartes, recherche et altitudes automatiques : connexion Internet requise</span></footer>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <dialog id="help-dialog"><div class="dialog-heading"><span class="eyebrow">PRISE EN MAIN</span><button id="help-close" class="icon-button" aria-label="Fermer le guide">×</button></div><h2>Un site, plusieurs champs.</h2><p>Créez les rectangles de votre installation, puis ajustez chaque champ indépendamment.</p><dl class="help-commands"><dt>Dessiner</dt><dd>Activez « Dessiner un champ », puis cliquez ou touchez deux coins opposés.</dd><dt>Déplacer</dt><dd>Faites glisser la poignée centrale du champ sélectionné.</dd><dt>Redimensionner</dt><dd>Déplacez une poignée d’angle. L’angle opposé reste fixe.</dd><dt>Orienter</dt><dd>Déplacez la poignée ronde de rotation ou saisissez un angle dans les propriétés.</dd><dt>Au clavier</dt><dd>Ajoutez un rectangle au centre de la carte, puis saisissez ses dimensions et coordonnées. Ctrl / ⌘ Z annule ; Maj rétablit. Échap quitte le dessin.</dd><dt>Conserver</dt><dd>Le projet est sauvegardé automatiquement dans ce navigateur. Exportez un fichier JSON pour l’archiver ou l’ouvrir ailleurs.</dd></dl><div class="help-note">Cette version calcule les possibilités de réflexion à un instant donné. L’altitude du terrain est récupérée automatiquement en Suisse et reste modifiable. Confirmez les surfaces 3D et renseignez les hauteurs des panneaux et points observés, puis utilisez « Soleil et réflexions ». La flèche indique le sens descendant de la pente. « Étude annuelle » calcule les durées par observateur en fusionnant les périodes des champs. Choisissez l’année, puis lancez le calcul ; il peut être annulé. Les exports CSV conservent les bilans et les intervalles. Les résultats ne mesurent ni intensité ni conformité. Échap annule aussi le placement d’un observateur.</div><p class="input-help">Leaflet est inclus localement. Les fonds swisstopo et la recherche d’adresses utilisent Internet. Le mode « Sans fond » fonctionne sans réseau.</p></dialog>
+  <dialog id="confirm-dialog"><h2 id="confirm-title"></h2><p id="confirm-description"></p><div class="dialog-actions"><button id="confirm-cancel" class="button secondary">Annuler</button><button id="confirm-accept" class="button primary">Continuer</button></div></dialog>
+  <noscript>Activez JavaScript pour utiliser l’éditeur cartographique.</noscript>
+</body>
+</html>

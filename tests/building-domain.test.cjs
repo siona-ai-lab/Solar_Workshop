@@ -1,0 +1,67 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const {forField,select} = require('../js/solar/building-domain.js');
+const field = {id:'A',center:{lat:46.2314,lng:7.3414}};
+const domain = forField(field);
+function building(vertices) {
+  const [x,y] = domain.center;
+  return {id:'test', origin:[x,y,0],bbox:[x-400,y-400,x+400,y+400],vertices,faces:{roof:[[0,1,2]]}};
+}
+test('Intersection exacte du disque fermé, même pour une façade ou un toit englobant',()=>{
+  assert.ok(domain.intersectsBuilding(building([[300,0,0],[300,0,10],[310,2,0]]),1));
+  assert.ok(!domain.intersectsBuilding(building([[300.01,0,0],[300.01,0,10],[310,2,0]]),1));
+  assert.ok(domain.intersectsBuilding(building([[-390,-390,0],[390,-390,0],[0,390,0]]),1));
+  assert.ok(!domain.intersectsBuilding(building([[299,299,0],[310,299,0],[310,310,0]]),1));
+  assert.ok(!domain.contains(domain.center[0]+301,domain.center[1]));
+});
+test('Un téléchargement par cellule, un résultat par champ et couverture absente distincte du vide',async()=>{
+  const seen=new Set();
+  const fields=[field,{...field,id:'B'}];
+  const results=await select(fields, async key=>{
+    assert.ok(!seen.has(key)); seen.add(key);
+    if(key===domain.cells[0])return null;
+    return [{format:'siona-buildings-3d/1',id:key,sourceItem:'test',unitsPerMeter:1,
+      buildings:[building([[0,0,0],[1,0,0],[0,1,0]])]}];
+  });
+  assert.equal(results.length,2);
+  for(const r of results){assert.equal(r.buildings.length,1);assert.equal(r.complete,false);}
+  assert.equal((await select([field],async()=>[]))[0].complete,true);
+});
+test('tampon depuis le bord d’un champ de 200 m et couloir jusqu’à une fenêtre distante',()=>{
+  const geo=require('../js/geometry');
+  const f={...field,widthM:40,lengthM:200,azimuthDeg:0};
+  const d=forField(f,[{center:geo.offset(f.center,800,0)}]);
+  assert.ok(d.contains(d.center[0],d.center[1]+390));
+  const obstacle=(x,y)=>({origin:[...d.center,0],bbox:[d.center[0]+x,d.center[1]+y,d.center[0]+x+2,d.center[1]+y+2],
+    vertices:[[x,y,0],[x+2,y,5],[x,y+2,5]],faces:{wall:[[0,1,2]]}});
+  assert.ok(d.intersectsBuilding(obstacle(600,0),1));
+  assert.ok(!d.intersectsBuilding(obstacle(600,180),1));
+});
+test('un obstacle doit couper le trajet en 3D, une occultation partielle conserve un témoin visible',()=>{
+  const R=require('../js/solar/reflection');
+  const panel={normal:[0,0,1],corners:[[-2,-2,0],[2,-2,0],[2,2,0],[-2,2,0]]};
+  const sun={vector:[-Math.SQRT1_2,0,Math.SQRT1_2],elevationDeg:45,radiusDeg:0.26};
+  function result(x,z,y){
+    const a=[x,-100,z],b=[x,y,z],c=[x,y,z+200],d=[x,-100,z+200];
+    const mask={groups:[{low:a,high:c,tris:[[a,b,c],[a,c,d]]}],complete:true,width:4,length:4,az:0};
+    return R.evaluatePair({panel,target:[100,0,100],beamSpreadDeg:8,mask},sun).status;
+  }
+  assert.equal(result(50,-10,100),'clear');
+  assert.equal(result(50,80,100),'potential');
+  assert.equal(result(50,-10,0),'potential');
+  assert.equal(result(150,-10,100),'potential');
+  assert.equal(result(-50,80,100),'potential');
+});
+
+test('occultation du disque solaire et limite de 300 m sur le trajet incident',()=>{
+  const R=require('../js/solar/reflection');
+  const panel={normal:[0,0,1],corners:[[-2,-2,0],[2,-2,0],[2,2,0],[-2,2,0]]};
+  const sun={vector:[-Math.SQRT1_2,0,Math.SQRT1_2],elevationDeg:45,radiusDeg:0.26};
+  function result(x){
+    const z=-x,tri=[[x,-30,z-25],[x,30,z-25],[x,0,z+25]];
+    const mask={groups:[{low:tri[0],high:[x,30,z+25],tris:[tri]}],complete:true,width:4,length:4,az:0};
+    return R.evaluatePair({panel,target:[100,0,100],beamSpreadDeg:8,mask},sun).status;
+  }
+  assert.equal(result(-50),'clear');
+  assert.equal(result(-400),'potential');
+});
