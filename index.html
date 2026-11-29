@@ -135,7 +135,7 @@
       <button id="annual-start" type="submit" class="button primary">Calculer l’année</button>
       <button id="annual-cancel" type="button" class="button secondary" hidden>Annuler le calcul annuel</button>
     </form>
-    <p class="simulation-assumptions">Durées cumulées par jour et par observateur, sans double comptage des reflets simultanés de plusieurs champs. Horizon géométrique à 0°, sans masque de relief ni réfraction atmosphérique.</p>
+    <p class="simulation-assumptions">Durées cumulées par jour et par observateur. Les reflets simultanés de plusieurs champs comptent une seule fois. Le calcul tient compte des bâtiments et du relief selon les options activées sur la carte. L’horizon géométrique est à 0° et la réfraction atmosphérique est ignorée.</p>
     <div id="annual-progress-wrap" class="annual-progress-wrap" hidden><label class="sr-only" for="annual-progress">Progression du calcul annuel</label><progress id="annual-progress" max="1" value="0"></progress><span id="annual-progress-text">0 %</span></div>
     <p id="annual-status" role="status">Ajoutez au moins un champ et un point d’observation, puis lancez l’étude annuelle.</p>
     <div id="annual-results" hidden>

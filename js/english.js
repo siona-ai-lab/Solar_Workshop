@@ -160,7 +160,7 @@ globalThis.SolarEnglish = Object.freeze({
   "Année étudiée": "Study year",
   "Calculer l’année": "Calculate full year",
   "Annuler le calcul annuel": "Cancel annual calculation",
-  "Durées cumulées par jour et par observateur, sans double comptage des reflets simultanés de plusieurs champs. Horizon géométrique à 0°, sans masque de relief ni réfraction atmosphérique.": "Daily totals for each observer count simultaneous reflections from several fields only once. The model uses a geometric horizon at 0°, with no terrain screening or atmospheric refraction.",
+  "Durées cumulées par jour et par observateur. Les reflets simultanés de plusieurs champs comptent une seule fois. Le calcul tient compte des bâtiments et du relief selon les options activées sur la carte. L’horizon géométrique est à 0° et la réfraction atmosphérique est ignorée.": "Daily totals for each observer count simultaneous reflections from several fields only once. The calculation includes buildings and terrain according to the options selected on the map. It uses a geometric horizon at 0° and ignores atmospheric refraction.",
   "Progression du calcul annuel": "Annual calculation progress",
   "Ajoutez au moins un champ et un point d’observation, puis lancez l’étude annuelle.": "Add at least one field and one observation point, then run the annual study.",
   "Tableau annuel, défilement horizontal possible": "Annual results table, scroll horizontally",
