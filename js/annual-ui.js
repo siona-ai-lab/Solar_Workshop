@@ -104,18 +104,24 @@
       this.$('annual-summary-rows').replaceChildren(...this.summary.rows.map((row) => {
         const tr = document.createElement('tr'), g = row.geometry, t = row.timing;
         const name = document.createElement('th'); name.scope = 'row'; name.textContent = row.name;
-        const incompleteTime = !t.complete;
-        const observed = translate('Comptage des durées détectées avant arrondi.') + (incompleteTime ? translate(' Bilan partiel : des jours peuvent changer de classe après résolution des périodes indéterminées.') : '');
-        const count = (n) => n === null ? '—' : String(n) + (incompleteTime ? '*' : '');
+        const count = (index) => {
+          const range = t.countRanges[index];
+          if (!t.bounded || !range) return '—';
+          return range.min === range.max ? String(range.min) : range.min + '–' + range.max;
+        };
+        const rangeHelp = translate('Fourchette du nombre de jours dans cette classe, calculée avant arrondi. ');
         tr.append(name,
           this.cell(this.num(g.surfaceM2), {attention:g.attention.surfaceM2, title:translate('Somme des surfaces inclinées de tous les champs. Repère : moins de 10 m².')}),
           this.cell(this.num(g.distanceM), {attention:g.attention.distanceM, title:translate('Distance 3D minimale aux centres des champs. Repère : plus de 100 m.')}),
           this.cell(this.num(g.ratio, 4), {attention:g.attention.ratio, title:translate('Maximum des rapports diagonale inclinée / distance, calculés champ par champ. Repère Blendtool : moins de 1/8.')}),
           this.cell(this.num(g.angleDeg), {attention:g.attention.angleDeg, title:translate('Maximum des angles 2 × atan(diagonale / (2 × distance)), calculés champ par champ. Repère : moins de 6.5°.')}),
-          this.cell(count(t.counts[0]), {title:observed + translate(' Durée strictement positive et inférieure à 30 minutes.')}),
-          this.cell(count(t.counts[1]), {attention:t.counts[1] !== null && t.counts[1] > 60, title:observed + translate(' 30 et 60 minutes incluses ; repère de 60 jours maximum.')}),
-          this.cell(count(t.counts[2]), {attention:t.counts[2] !== null && t.counts[2] > 20, title:observed + translate(' Durée supérieure à 60 minutes ; repère de 20 jours maximum. Plus de 120 minutes un jour est aussi critique.')}),
-          this.cell(t.hours === null ? '—' : this.num(t.hours) + (incompleteTime ? '*' : ''), {attention:t.hours !== null && t.hours > 60, title:translate('Durée annuelle détectée, fusionnée entre les champs. Repère de 60 heures maximum.')}),
+          this.cell(count(0), {title: rangeHelp + translate('Durée strictement positive et inférieure à 30 minutes.')}),
+          this.cell(count(1), {attention: t.bounded && t.countRanges[1].max > 60, title: rangeHelp + translate('30 et 60 minutes incluses.')}),
+          this.cell(count(2), {attention: t.bounded && t.countRanges[2].max > 20, title: rangeHelp + translate('Durée supérieure à 60 minutes.')}),
+          this.cell(this.num(t.hours), {attention: t.hours > 60, title: translate('Durée annuelle détectée, fusionnée entre les champs. Repère de 60 heures maximum.')}),
+          this.cell(this.num(t.unknownHours), {attention: t.unknownHours > 0, title: translate('Heures indéterminées hors reflets détectés.')}),
+          this.cell(this.num(t.upperHours), {title: translate('Somme des heures détectées et indéterminées.'),
+            attention: t.upperHours > 60}),
           this.riskCell(row));
         return tr;
       }));
@@ -125,8 +131,37 @@
         if (!row.geometry.complete) notes.push(translate('Certaines données géométriques sont indisponibles (—).'));
         if (!row.timing.valid) notes.push(translate('Durées indisponibles.'));
         else if (!row.timing.complete) notes.push(this.num(row.timing.unknownHours) + translate(' h restent indéterminées, hors reflets détectés.'));
+        notes.push(...row.risk.reasons);
         notes.push(...row.issues);
-        li.textContent = row.name + translate(' : ') + notes.join(' '); return li;
+        li.textContent = row.name + translate(' : ') + notes.join(' ');
+        const unresolved = this.result.observers.find(o => o.observerId === row.observerId)?.unknown || [];
+        const examples = [];
+        const seen = new Set();
+        for (const pair of this.result.pairs) {
+          if (pair.observerId !== row.observerId || pair.issue) continue;
+          const name = this.getProject().fields.find(f => f.id === pair.fieldId)?.name || pair.fieldId;
+          let cursor = 0;
+          for (const span of pair.diagnostics || []) {
+            while (cursor < unresolved.length && unresolved[cursor].endMs <= span.startMs) cursor++;
+            const overlap = unresolved[cursor];
+            if (!overlap || overlap.startMs >= span.endMs || !span.reason) continue;
+            const key = pair.fieldId + '|' + span.reason;
+            if (seen.has(key)) continue;
+            seen.add(key);
+            examples.push({ name, reason: span.reason, start: Math.max(span.startMs, overlap.startMs),
+              end: Math.min(span.endMs, overlap.endMs) });
+          }
+        }
+        if (examples.length) {
+          const list = document.createElement('ul');
+          for (const { name, reason, start, end } of examples.slice(0, 6)) {
+            const detail = document.createElement('li');
+            detail.textContent = name + ' · ' + translate(reason) + ' · ' + SolarAnnual.localTime(start) + ' → ' + SolarAnnual.localTime(end);
+            list.append(detail);
+          }
+          li.append(list);
+        }
+        return li;
       }));
       this.$('annual-diagnostics-details').hidden = partial === 0;
     }

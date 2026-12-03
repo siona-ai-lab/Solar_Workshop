@@ -333,7 +333,7 @@ fieldset > label + .form-grid, .position-details[open] > label, .beam-label, .ch
 .annual-progress-wrap { display: flex; align-items: center; gap: 12px; max-width: 560px; margin: 16px 0; font-size: 13px; }
 .annual-progress-wrap progress { width: 100%; height: 12px; }
 .annual-progress-wrap > span { white-space: nowrap; }
-.decision-table { min-width: 1080px; }
+.decision-table { min-width: 1240px; }
 .decision-table thead th span { font-weight: 400; color: var(--muted); }
 .decision-table tbody th { max-width: 160px; overflow-wrap: anywhere; }
 .decision-table td { white-space: nowrap; }
@@ -433,7 +433,7 @@ dialog p, .help-commands dd { color: var(--muted); }
   .simulation-controls label { width: 100%; min-width: 0; }
   .simulation-controls .button { flex: 1; }
   .reflection-table { min-width: 570px; }
-  .decision-table { min-width: 1080px; }
+  .decision-table { min-width: 1240px; }
   .annual-exports { flex-direction: column; align-items: stretch; }
   .app-footer { align-items: flex-start; flex-direction: column; gap: 4px; }
   #map-status { text-align: left; }

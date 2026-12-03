@@ -25,7 +25,7 @@
         callbacks[type]?.(value);
       };
       if (platform.Worker && platform.location?.protocol !== 'file:') {
-        try { worker = new platform.Worker('js/solar/annual-worker.js'); } catch (_) { worker = null; }
+        try { worker = new platform.Worker('js/solar/annual-worker.js?v=' + Annual.VERSION); } catch (_) { worker = null; }
       }
       if (worker) {
         worker.onmessage = ({ data }) => {

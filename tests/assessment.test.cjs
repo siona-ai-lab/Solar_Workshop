@@ -169,20 +169,42 @@ test('quotas : 60 jours moyens et 20 longs acceptés ; journée de 120 min accep
   assert.ok(over.reasons.some(reason => reason.includes('120 minutes') && reason.includes('Swissolar')));
 });
 
-test('bilan partiel ou géométrie incomplète : jamais un indicateur vert par défaut', () => {
-  for (const time of [timed([0], [1]), timed([10], [1]), timed(repeat(20, 60), [1]),
-    timed([0], [], { complete: false }), timed([0], [1], { unknownMinutes: 0, complete: true })]) {
+test('bilan partiel : stabilité du classement et repère annuel de 20 heures', () => {
+  for (const time of [timed([0], [1]), timed([10], [1])]) {
+    assert.equal(time.complete, false);
+    assert.equal(Assessment.risk(time).level, 'low');
+  }
+  assert.equal(Assessment.risk(timed(repeat(20, 60), [1])).level, 'moderate');
+  assert.equal(Assessment.risk(timed([...repeat(19, 60), 59], [1])).level, 'moderate');
+  // Seules les périodes indéterminées font franchir le seuil annuel.
+  assert.equal(Assessment.risk(timed(repeat(54, 0), repeat(54, 24))).level, 'moderate');
+  for (const time of [timed([0], [], { complete: false }), timed([0], [1], { unknownMinutes: 0, complete: true })]) {
     assert.equal(time.complete, false);
     assert.equal(Assessment.risk(time).level, 'indeterminate');
   }
   assert.equal(Assessment.risk(timed([0]), false).level, 'indeterminate');
 });
 
+test('scénario prudent : fourchettes distinctes et dépassements quotidiens possibles', () => {
+  const time = timed([0, 10, 30, 61], [30, 20, 31, 0]);
+  assert.deepEqual(time.countRanges, [{min:0,max:2}, {min:0,max:3}, {min:1,max:2}]);
+  assert.equal(time.upperDailyMinutes, 61);
+  near(time.upperHours, 182 / 60);
+  const longDays = Assessment.risk(timed(repeat(21, 60), repeat(21, 1)));
+  assert.equal(longDays.level, 'critical');
+  assert.ok(longDays.reasons.some(reason => reason.includes('20 jours')));
+  assert.equal(Assessment.risk(timed([120], [0.001])).level, 'critical');
+  const annualMax = Assessment.risk(timed([...repeat(20,120), ...repeat(20,60)], [0.001]));
+  assert.equal(annualMax.level, 'critical');
+  assert.ok(annualMax.reasons.some(reason => reason.includes('60 heures')));
+});
+
 test('classe 30–60 non monotone : des jours détectés peuvent quitter la classe avec les inconnus', () => {
   const partial = timed(repeat(61, 30), repeat(61, 31));
   assert.equal(partial.counts[1], 61);
   assert.equal(partial.guaranteedMediumDays, 0);
-  assert.equal(Assessment.risk(partial).level, 'indeterminate');
+  assert.equal(Assessment.risk(partial).level, 'critical');
+  assert.ok(Assessment.risk(partial).reasons.some(reason => reason.includes('classe 30–60')));
   // Une résolution admissible quitte la classe centrale sans franchir les autres quotas.
   const resolved = timed([...repeat(50, 30), ...repeat(11, 61)]);
   assert.equal(resolved.counts[1], 50);
@@ -224,13 +246,25 @@ test('synthèse : union réelle du moteur, correspondance par ID et périodes in
   assert.deepEqual(first.timing.counts, [0, 1, 0]);
   assert.equal(first.timing.unknownHours, 0.5); // Inconnu couvert par une réflexion certaine soustrait.
   assert.equal(first.partial, true);
-  assert.equal(first.risk.level, 'indeterminate');
+  assert.equal(first.timing.upperHours, 1.5);
+  assert.equal(first.risk.level, 'low');
   assert.deepEqual(first.issues, ['Ouest : Horizon inconnu']);
   assert.equal(summary.rows[1].timing.hours, 0);
   assert.equal(summary.rows[1].risk.level, 'low');
   assert.equal(summary.rows[2].timing.hours, null);
   assert.equal(summary.rows[2].risk.level, 'indeterminate');
   assert.deepEqual({ project, result }, before);
+});
+
+test('un couple hors domaine sur toute la période ne fournit pas de maximum prudent', () => {
+  const project = { fields: [field()], observers: [observer()] };
+  const pair = { fieldId: 'f', observerId: 'o', issue: 'Hors domaine', potential: [],
+    unknown: [{ startMs: 0, endMs: 86400000 }] };
+  const result = { startMs: 0, endMs: 86400000, pairs: [pair], observers: [annualObserver([0], [1440])] };
+  const [row] = Assessment.summarize(project, result).rows;
+  assert.equal(row.risk.level, 'indeterminate');
+  assert.equal(row.timing.upperHours, null);
+  assert.equal(row.partial, true);
 });
 
 test('CSV : colonnes décisionnelles, nombres, inconnus, échappement et formules neutralisées', () => {
@@ -245,7 +279,9 @@ test('CSV : colonnes décisionnelles, nombres, inconnus, échappement et formule
   assert.deepEqual(headers, ['annee', 'observateur_id', 'observateur', 'surface_totale_m2', 'distance_min_m',
     'rapport_max', 'angle_max_deg', 'jours_detectes_moins_30_min', 'jours_detectes_30_a_60_min_inclus',
     'jours_detectes_plus_60_min', 'duree_detectee_h', 'indicateur', 'bilan_partiel', 'duree_indeterminee_h',
-    'motifs', 'moteur', 'synthese']);
+    'motifs', 'moteur', 'synthese', 'duree_max_prudente_h', 'jour_max_prudent_min',
+    'jours_moins_30_min_min', 'jours_moins_30_min_max', 'jours_30_a_60_min_min', 'jours_30_a_60_min_max',
+    'jours_plus_60_min_min', 'jours_plus_60_min_max']);
   assert.equal(row.length, headers.length);
   assert.equal(absent.length, headers.length);
   const record = Object.fromEntries(headers.map((header, i) => [header, row[i]]));
@@ -256,7 +292,9 @@ test('CSV : colonnes décisionnelles, nombres, inconnus, échappement et formule
   assert.equal(record.duree_detectee_h, '0.500000');
   assert.equal(record.duree_indeterminee_h, '0.250000');
   assert.equal(record.jours_detectes_30_a_60_min_inclus, '1');
-  assert.equal(record.indicateur, 'À compléter');
+  assert.equal(record.indicateur, 'Non critique');
+  assert.equal(record.duree_max_prudente_h, '0.750000');
+  assert.equal(record.jour_max_prudent_min, '45.0000');
   assert.equal(record.bilan_partiel, 'true');
   assert.equal(record.moteur, Annual.VERSION);
   assert.equal(record.synthese, Assessment.VERSION);

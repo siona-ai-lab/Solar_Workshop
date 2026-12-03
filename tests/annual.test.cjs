@@ -94,6 +94,15 @@ test('affinement des frontières : transition analytique à 17.3 secondes et tro
   // Explicit sampling limitation: identical ends do not trigger a search inside.
   let calls=0; A.bridge(()=>{calls++; return 'potential';},0,'clear',60000,'clear',()=>{});
   assert.equal(calls,0);
+  const reasons = [];
+  A.bridge(() => { throw new Error('Une différence de motif ne raffine pas la durée'); },
+    0, 'unknown:tuile', 60000, 'unknown:relief',
+    (value, startMs, endMs) => reasons.push({ value, startMs, endMs }), 1000, () => 'unknown');
+  assert.deepEqual(reasons, [
+    { value: 'unknown:tuile', startMs: 0, endMs: 30000 },
+    { value: 'unknown:relief', startMs: 30000, endMs: 60000 }
+  ]);
+  assert.deepEqual(A.union(reasons), [{ startMs: 0, endMs: 60000 }]);
 });
 
 test('optimisation angulaire conservatrice comparée au moteur instantané, proche et lointain', () => {
@@ -201,7 +210,7 @@ test('vrai script worker : chargement local, projet validé, résultat et erreur
   const messages=[], base=path.join(__dirname,'../js/solar'); let context;
   const sandbox={console, Intl, TextEncoder, performance, postMessage:msg=>messages.push(msg)};
   sandbox.self=sandbox;
-  sandbox.importScripts=(...files)=>files.forEach(file=>vm.runInContext(fs.readFileSync(path.resolve(base,file),'utf8'),context));
+  sandbox.importScripts=(...files)=>files.forEach(file=>vm.runInContext(fs.readFileSync(path.resolve(base,file.split('?')[0]),'utf8'),context));
   context=vm.createContext(sandbox);
   vm.runInContext(fs.readFileSync(path.join(base,'annual-worker.js'),'utf8'),context);
   const p=example(); p.observers[0].heightM=null;
@@ -248,6 +257,11 @@ test('le masque du relief classe les reflets non vérifiables comme indétermin�
   assert.deepEqual(withoutData.pairs.map(p => p.unknown), baseline.pairs.map(p => p.potential));
   assert.ok(withoutData.observers.every(observer => observer.lowerBoundMinutes === 0));
   assert.match(A.csv(withoutData, 'summary'), /edition_relief.*horizon_relief_km/);
+  for (const pair of withoutData.pairs.filter(pair => pair.unknown.length)) {
+    assert.deepEqual(A.union(pair.diagnostics), pair.unknown);
+    assert.ok(pair.diagnostics.every(span => span.reason === 'Couverture du relief incomplète.'));
+  }
+  assert.match(A.csv(withoutData, 'intervals'), /Couverture du relief incomplète/);
 });
 
 test('terrain plat couvert, mêmes intervalles en instantané et en annuel', () => {

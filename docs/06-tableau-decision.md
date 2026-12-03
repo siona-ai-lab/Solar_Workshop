@@ -1,4 +1,4 @@
-# Tableau de décision — decision-1.0
+# Tableau de décision — decision-1.2
 
 Livraison du 27 octobre 2026. Cette synthèse remplace les anciens bilans, graphique mensuel et tableaux journaliers de la page annuelle. Une ligne correspond à un observateur. Le calcul physique et l’intégration temporelle `annual-1.0` ne changent pas. Les détails journaliers et horaires restent exportables.
 
@@ -42,26 +42,25 @@ Les jours à zéro sont exclus. Exactement 30 et 60 minutes appartiennent à la 
 
 L’indicateur est calculé dans cet ordre :
 
-1. **Critique** si plus de 60 heures annuelles, plus de 60 jours dans la classe centrale, plus de 20 jours au-delà de 60 minutes, ou plus de 120 minutes sur une journée.
-2. **À compléter** si le bilan temporel ou la géométrie est incomplet sans dépassement certain.
-3. **Peu critique** de 20 à 60 heures incluses, sans autre dépassement.
-4. **Non critique** sous 20 heures, sans autre dépassement.
+1. **Critique** si un dépassement est établi. Les repères sont 60 heures annuelles, 60 jours dans la classe centrale, 20 jours au-delà de 60 minutes et 120 minutes sur une journée.
+2. **À compléter** si les données empêchent d’établir les bornes nécessaires au classement.
+3. **Critique** si un repère critique peut être franchi en comptant tout ou partie des périodes indéterminées.
+4. **Peu critique** si le maximum prudent atteint 20 heures et que les seuils critiques restent hors de portée.
+5. **Non critique** si même la borne prudente reste sous 20 heures et que les seuils critiques restent hors de portée.
 
 Les quotas sont inclusifs : 60 jours centraux et 20 jours longs restent admissibles au regard de ces seuls repères. Exactement 120 minutes ne déclenche pas le critère quotidien. Le critère `>120 min un jour` est une adaptation explicite au guide Swissolar ; ce cas n’est pas détaillé dans la règle de l’indicateur de l’aide Blendtool. Le nombre de jours `>60 min` peut donc inclure des journées `>120 min`, déjà signalées par ce critère supplémentaire.
 
 ## Bilans partiels
 
-Les périodes indéterminées ne deviennent jamais des absences de reflet. Les nombres de jours et les heures portent un astérisque lorsque le temps est incomplet. Les jours d’une classe intermédiaire peuvent changer de classe après résolution des inconnus : ces comptages ne sont pas présentés comme des bornes minimales.
+Le tableau affiche les heures détectées, les heures indéterminées en dehors de ces reflets et leur somme comme maximum prudent. Le bilan partiel reste signalé même si ce maximum permet de stabiliser le classement.
 
-Un dépassement déjà certain reste critique : plus de 60 heures détectées, plus de 20 jours déjà au-delà de 60 minutes ou une journée déjà au-delà de 120 minutes. Pour le quota de la classe centrale, seuls les jours satisfaisant `durée détectée ≥ 30` et `durée détectée + durée inconnue ≤ 60` établissent un dépassement certain dans un bilan partiel. Un simple comptage de 61 jours partiels à 30–60 minutes ne suffit pas : ils pourraient ensuite quitter cette classe.
-
-Un bilan partiel ne reçoit jamais les labels « Non critique » ou « Peu critique ». Les motifs et heures indéterminées restent accessibles sous « Données à vérifier » et dans l’export CSV. Les avertissements affichés ne constituent pas une mesure probabiliste du risque.
+Pour chaque jour, le total détecté fixe la borne basse et le total détecté augmenté des minutes indéterminées fixe la borne haute. Le tableau affiche le nombre de jours inévitablement dans chaque classe et le nombre qui pourraient y entrer. Les maxima des trois classes peuvent correspondre à des résolutions différentes et ne s’additionnent pas. Pour la classe centrale, un jour est certain si son intervalle entier reste entre 30 et 60 minutes. Il est possible dès que son intervalle recoupe cette classe. L’indicateur signale chaque repère critique que ces bornes permettent d’atteindre au-delà de sa valeur.
 
 ## Intégration et export
 
 `js/solar/assessment.js` contient les fonctions pures de géométrie, comptage, décision et export. `js/annual-ui.js` vérifie la signature du projet et du résultat annuel avant la synthèse et avant le téléchargement. Les modifications du projet invalident le résultat et la synthèse ; les réponses tardives restent rejetées par le cycle existant.
 
-Le bouton principal exporte les colonnes du tableau, le statut partiel, les heures indéterminées, les motifs et les versions du moteur et de la synthèse. Les données manquantes restent vides dans le CSV. Format : UTF-8 avec BOM, séparateur point-virgule, champs entre guillemets, décimales avec point, noms échappés et préfixes de formule neutralisés. Les fichiers journaliers et horaires existants restent disponibles dans « Exports détaillés ».
+Le bouton principal exporte les colonnes du tableau, le statut partiel, les heures indéterminées, les bornes prudentes annuelle et quotidienne, les fourchettes de jours, les motifs et les versions du moteur et de la synthèse. Les données manquantes restent vides dans le CSV. Format : UTF-8 avec BOM, séparateur point-virgule, champs entre guillemets, décimales avec point, noms échappés et préfixes de formule neutralisés. Les fichiers journaliers et horaires existants restent disponibles dans « Exports détaillés ».
 
 ## Validation
 

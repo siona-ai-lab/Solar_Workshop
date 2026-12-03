@@ -133,7 +133,7 @@
       ? add(sun.vector.map(value=>value*Math.cos(radius)),unit(up),Math.sin(radius))
       : sun.vector;
     const possible=[];
-    let missingTerrain=relief?.unavailable;
+    let missingTerrain=relief?.unavailable, uncertainIncoming=false, uncertainOutgoing=false;
     // Un rayon libre est un témoin suffisant. Un rayon intercepté ne suffit
     // pas à déclarer toute la surface et tout le disque solaire masqués.
     for(const poly of prep.visible){
@@ -159,6 +159,7 @@
           }
           const outgoing=prep.terrainRays.get(key);
           if(outgoing==='missing')missingTerrain=true;
+          if(outgoing==='unknown')uncertainOutgoing=true;
           if(outgoing!=='free')continue;
         }
         const rays=relief?[incident,sun.vector,highest]:[incident];
@@ -169,6 +170,7 @@
           const incoming=terrain.sight(relief,p,ray,Infinity);
           if(incoming==='free')return null;
           if(incoming==='missing')missingTerrain=true;
+          if(incoming==='unknown')uncertainIncoming=true;
         }
       }
     }
@@ -199,7 +201,14 @@
       }
     }
     if(!buildingsComplete)return {status:'indeterminate',message:'Couverture des bâtiments ou bâtiment porteur à vérifier.'};
-    if(relief)return {status:'indeterminate',message:missingTerrain?'Couverture du relief incomplète.':'Visibilité avec le relief indéterminée.'};
+    if(relief){
+      let message='Visibilité avec le relief indéterminée.';
+      if(missingTerrain)message='Couverture du relief incomplète.';
+      else if(uncertainIncoming && uncertainOutgoing)message='Les deux trajets frôlent le relief sur les rayons testés.';
+      else if(uncertainOutgoing)message='Des rayons testés du panneau vers l’observateur frôlent le relief.';
+      else if(uncertainIncoming)message='Des rayons solaires testés frôlent le relief.';
+      return {status:'indeterminate',message};
+    }
     return {status:'indeterminate',message:'Masque partiel : aucun trajet libre confirmé.'};
   }
   return {prepare,filter,position};

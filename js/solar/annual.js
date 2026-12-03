@@ -5,9 +5,11 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function (Sun, Reflection) {
   'use strict';
   const translate = globalThis.SolarI18n?.t || ((key) => key);
-  const VERSION = 'annual-1.3';
+  const VERSION = 'annual-1.4';
   const STEP_MS = 60000, TOLERANCE_MS = 1000;
   const state = (value) => ['potential', 'clear'].includes(value.status) ? value.status : 'unknown';
+  const sample = value => state(value) === 'unknown' ? 'unknown:' + (value.message || '') : value.status;
+  const sampleState = value => value.startsWith('unknown:') ? 'unknown' : value;
   function signature(project, year) {
     const geometry = JSON.parse(Reflection.signature(project));
     delete geometry.instant;
@@ -52,13 +54,13 @@
   const duration = (spans) => spans.reduce((sum, s) => sum + s.endMs - s.startMs, 0) / 60000;
   // Resolve observed changes only. Equal adjacent samples can hide a short event:
   // the one-minute sampling limitation is part of the output contract.
-  function bridge(evaluate, a, sa, b, sb, emit, tolerance = TOLERANCE_MS) {
+  function bridge(evaluate, a, sa, b, sb, emit, tolerance = TOLERANCE_MS, category = value => value) {
     if (sa === sb) { emit(sa, a, b); return; }
     const mid = (a + b) / 2;
-    if (b - a <= tolerance) { emit(sa, a, mid); emit(sb, mid, b); return; }
+    if (b - a <= tolerance || category(sa) === category(sb)) { emit(sa, a, mid); emit(sb, mid, b); return; }
     const sm = evaluate(mid);
-    bridge(evaluate, a, sa, mid, sm, emit, tolerance);
-    bridge(evaluate, mid, sm, b, sb, emit, tolerance);
+    bridge(evaluate, a, sa, mid, sm, emit, tolerance, category);
+    bridge(evaluate, mid, sm, b, sb, emit, tolerance, category);
   }
   function daily(spans, days) {
     const result = new Float64Array(days.length); let j = 0;
@@ -89,6 +91,20 @@
         rows.filter((d) => d.potentialMinutes >= 120).length
       ] };
   }
+  function record(pair, value, startMs, endMs) {
+    const status = sampleState(value);
+    if (status === 'clear' || endMs <= startMs) return 0;
+    const spans = pair[status];
+    const count = spans.length + pair.diagnostics.length;
+    if (status === 'unknown') {
+      const reason = value.slice('unknown:'.length);
+      const last = pair.diagnostics.at(-1);
+      if (last?.reason === reason && last.endMs === startMs) last.endMs = endMs;
+      else pair.diagnostics.push({ startMs, endMs, reason });
+    }
+    append(spans, startMs, endMs);
+    return spans.length + pair.diagnostics.length - count;
+  }
   function* run(project, year = project.simulation.annualYear) {
     if (!project.fields.length || !project.observers.length) throw new Error(translate('Ajoutez au moins un champ et un observateur.'));
     const days = calendar(year), startMs = days[0].startMs, endMs = days.at(-1).endMs;
@@ -101,31 +117,30 @@
       const group = { field, pairs: [] };
       for (const observer of project.observers) {
         const prepared = error ? { status: 'incomplete', message: error } : {...Reflection.preparePair(field, observer, panel),mask,relief};
-        const item = { fieldId: field.id, observerId: observer.id, prepared, potential: [], unknown: [], previous: null, issue: prepared.status && prepared.status !== 'clear' ? prepared.message : null };
+        const item = { fieldId: field.id, observerId: observer.id, prepared, potential: [], unknown: [], diagnostics: [], previous: null, issue: prepared.status && prepared.status !== 'clear' ? prepared.message : null };
         pairs.push(item);
         if (prepared.status) {
-          if (state(prepared) === 'unknown') append(item.unknown, startMs, endMs);
+          if (state(prepared) === 'unknown') {
+            append(item.unknown, startMs, endMs);
+            item.diagnostics.push({ startMs, endMs, reason: item.issue || '' });
+          }
         } else group.pairs.push(item);
       }
       if (group.pairs.length) groups.push(group);
     }
-    let samples = 0, refinements = 0, segments = pairs.reduce((sum, p) => sum + p.unknown.length, 0);
+    let samples = 0, refinements = 0, segments = pairs.reduce((sum, p) => sum + p.unknown.length + p.diagnostics.length, 0);
     // Every midpoint represents a UTC minute. Swiss DST days remain 23/25 real hours.
     if (groups.length) for (let time = startMs + STEP_MS / 2; time < endMs; time += STEP_MS) {
       for (const group of groups) {
         const sun = Sun.position(time, group.field.center);
         for (const item of group.pairs) {
-          const current = state(Reflection.evaluatePair(item.prepared, sun, true));
-          const emit = (status, a, b) => {
-            if (status === 'clear') return;
-            const list = status === 'potential' ? item.potential : item.unknown;
-            const count = list.length; append(list, a, b); segments += list.length - count;
-          };
+          const current = sample(Reflection.evaluatePair(item.prepared, sun, true));
+          const emit = (value, a, b) => { segments += record(item, value, a, b); };
           if (!item.previous) emit(current, startMs, time);
           else bridge((t) => {
             refinements++;
-            return state(Reflection.evaluatePair(item.prepared, Sun.position(t, group.field.center), true));
-          }, item.previous.time, item.previous.status, time, current, emit);
+            return sample(Reflection.evaluatePair(item.prepared, Sun.position(t, group.field.center), true));
+          }, item.previous.time, item.previous.status, time, current, emit, TOLERANCE_MS, sampleState);
           item.previous = { time, status: current };
         }
       }
@@ -133,8 +148,8 @@
       samples++;
       yield { progress: (time - startMs) / (endMs - startMs), samples };
     }
-    for (const item of pairs) if (item.previous && item.previous.status !== 'clear') {
-      append(item.previous.status === 'potential' ? item.potential : item.unknown, item.previous.time, endMs);
+    for (const item of pairs) if (item.previous) {
+      record(item, item.previous.status, item.previous.time, endMs);
     }
     const outputPairs = pairs.map(({ prepared, previous, ...rest }) => rest);
     const observers = project.observers.map((o) => aggregate(o.id, outputPairs.filter((p) => p.observerId === o.id), days));
@@ -161,14 +176,23 @@
     const meta = [result.version, result.year, result.stepMs / 1000];
     let rows;
     if (kind === 'daily') {
-      rows = [['moteur', 'annee', 'pas_secondes', 'observateur_id', 'observateur', 'date_suisse', 'reflexion_potentielle_min', 'indetermine_hors_reflets_min', 'bilan_complet']];
-      for (const o of result.observers) for (const day of o.days) rows.push([...meta, o.observerId, names.get(o.observerId), day.date, day.potentialMinutes.toFixed(4), day.unknownMinutes.toFixed(4), day.unknownMinutes === 0]);
+      rows = [['moteur', 'annee', 'pas_secondes', 'observateur_id', 'observateur', 'date_suisse', 'reflexion_potentielle_min', 'indetermine_hors_reflets_min', 'bilan_complet', 'duree_max_prudente_min']];
+      for (const o of result.observers) for (const day of o.days) rows.push([...meta, o.observerId, names.get(o.observerId), day.date, day.potentialMinutes.toFixed(4), day.unknownMinutes.toFixed(4), day.unknownMinutes === 0, (day.potentialMinutes + day.unknownMinutes).toFixed(4)]);
     } else if (kind === 'summary') {
       rows = [['moteur', 'annee', 'pas_secondes', 'observateur_id', 'observateur', 'reflexion_potentielle_h', 'indetermine_hors_reflets_h', 'maximum_quotidien_min', 'jours_avec_reflets', 'bilan_complet']];
       for (const o of result.observers) rows.push([...meta, o.observerId, names.get(o.observerId), (o.lowerBoundMinutes / 60).toFixed(6), (o.unknownMinutes / 60).toFixed(6), o.maxDailyMinutes.toFixed(4), o.daysWithPotential, o.complete]);
     } else if (kind === 'intervals') {
       rows = [['moteur', 'annee', 'pas_secondes', 'portee', 'champ_id', 'champ', 'observateur_id', 'observateur', 'etat', 'debut_utc', 'fin_utc_exclue', 'debut_suisse', 'fin_suisse_exclue', 'duree_min', 'motif']];
-      for (const item of [...result.observers, ...result.pairs]) for (const status of ['potential', 'unknown']) for (const span of item[status]) rows.push([...meta, item.fieldId ? translate('champ') : 'union', item.fieldId || '', fields.get(item.fieldId) || '', item.observerId, names.get(item.observerId), status, new Date(span.startMs).toISOString(), new Date(span.endMs).toISOString(), localTime(span.startMs), localTime(span.endMs), ((span.endMs - span.startMs) / 60000).toFixed(4), translate(item.issue || '')]);
+      for (const item of [...result.observers, ...result.pairs]) {
+        for (const status of ['potential', 'unknown']) {
+          const spans = status === 'unknown' && item.diagnostics?.length ? item.diagnostics : item[status];
+          for (const span of spans) rows.push([...meta, item.fieldId ? translate('champ') : 'union',
+            item.fieldId || '', fields.get(item.fieldId) || '', item.observerId, names.get(item.observerId),
+            status, new Date(span.startMs).toISOString(), new Date(span.endMs).toISOString(),
+            localTime(span.startMs), localTime(span.endMs), ((span.endMs - span.startMs) / 60000).toFixed(4),
+            translate(span.reason || (status === 'unknown' ? item.issue || '' : ''))]);
+        }
+      }
     } else throw new Error(translate('Export inconnu.'));
     if(result.buildingMask) rows.forEach((row,i)=>row.push(i ? true : 'masque_batiments_3d'));
     if(result.reliefMask) rows.forEach((row,i)=>row.push(...(i ? [result.reliefMask,result.reliefRangeKm] : ['edition_relief','horizon_relief_km'])));

@@ -8,24 +8,24 @@
   <title>Atelier solaire · Siona AI</title>
   <link rel="icon" href="assets/sun.svg" type="image/svg+xml">
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
-  <link rel="stylesheet" href="css/styles.css?v=siona-1">
-  <script defer src="js/english.js"></script>
+  <link rel="stylesheet" href="css/styles.css?v=decision-1.2">
+  <script defer src="js/english.js?v=decision-1.2"></script>
   <script defer src="js/i18n.js"></script>
   <script defer src="vendor/leaflet/leaflet.js"></script>
   <script defer src="js/geometry.js"></script>
   <script defer src="js/project.js?v=terrain-1.0"></script>
   <script defer src="js/terrain.js"></script>
   <script defer src="js/solar/building-domain.js"></script>
-  <script defer src="js/solar/building-mask.js"></script>
+  <script defer src="js/solar/building-mask.js?v=annual-1.4"></script>
   <script defer src="js/building-ui.js"></script>
   <script defer src="js/solar/relief.js"></script>
   <script defer src="js/relief-ui.js"></script>
   <script defer src="js/solar/sun.js"></script>
   <script defer src="js/solar/reflection.js"></script>
-  <script defer src="js/solar/assessment.js"></script>
-  <script defer src="js/solar/annual.js"></script>
-  <script defer src="js/solar/annual-runner.js"></script>
-  <script defer src="js/annual-ui.js?v=decision-1.0"></script>
+  <script defer src="js/solar/assessment.js?v=decision-1.2"></script>
+  <script defer src="js/solar/annual.js?v=decision-1.2"></script>
+  <script defer src="js/solar/annual-runner.js?v=annual-1.4"></script>
+  <script defer src="js/annual-ui.js?v=decision-1.2"></script>
   <script defer src="js/map-editor.js?v=terrain-1.0"></script>
   <script defer src="js/app.js?v=terrain-1.0"></script>
 </head>
@@ -141,12 +141,12 @@
     <div id="annual-results" hidden>
       <div class="result-scroll decision-scroll" tabindex="0" role="region" aria-label="Tableau annuel, défilement horizontal possible">
         <table class="reflection-table decision-table"><caption>Résultats annuels par point d’observation</caption>
-          <thead><tr><th scope="col">Observation</th><th scope="col">Surface totale<br><span>[m²]</span></th><th scope="col">Distance min.<br><span>[m]</span></th><th scope="col">Rapport dimension / distance max.</th><th scope="col">Angle de vision max.<br><span>[°]</span></th><th scope="col">Jours avec<br>moins de 30 min</th><th scope="col">Jours avec<br>30 à 60 min</th><th scope="col">Jours avec<br>plus de 60 min</th><th scope="col">Durée annuelle<br><span>[h]</span></th><th scope="col">Indicateur de risque</th></tr></thead>
+          <thead><tr><th scope="col">Observation</th><th scope="col">Surface totale<br><span>[m²]</span></th><th scope="col">Distance min.<br><span>[m]</span></th><th scope="col">Rapport dimension / distance max.</th><th scope="col">Angle de vision max.<br><span>[°]</span></th><th scope="col">Jours avec<br>moins de 30 min</th><th scope="col">Jours avec<br>30 à 60 min</th><th scope="col">Jours avec<br>plus de 60 min</th><th scope="col">Reflets détectés<br><span>[h/an]</span></th><th scope="col">Durée indéterminée<br><span>[h/an]</span></th><th scope="col">Maximum prudent<br><span>[h/an]</span></th><th scope="col">Indicateur de risque</th></tr></thead>
           <tbody id="annual-summary-rows"></tbody>
         </table>
       </div>
       <p class="decision-note">Les valeurs orange signalent les repères à examiner. L’indicateur de risque repose sur les durées. Pour plusieurs champs : surface totale, distance minimale, rapport et angle maximaux calculés champ par champ.</p>
-      <p id="annual-partial-note" class="decision-note decision-incomplete-note" hidden>* Bilan partiel : les valeurs temporelles portent sur les reflets détectés ; les classes de jours peuvent changer. « À compléter » ne signifie pas absence de risque. Un dépassement déjà certain reste signalé comme critique.</p>
+      <p id="annual-partial-note" class="decision-note decision-incomplete-note" hidden>* Bilan partiel. Lorsque les durées peuvent être bornées, l’indicateur retient le risque le plus élevé compatible avec les heures détectées et indéterminées, en tenant compte des seuils annuels et journaliers.</p>
       <p class="decision-note">Évaluation indicative, avec les masques de relief et des bâtiments en option, sans météo, intensité ni exclusion du Soleil direct. Ces repères ne sont pas des limites réglementaires.</p>
       <div class="annual-exports">
         <button id="annual-export-summary" class="button primary">↓ Exporter le tableau CSV</button>
@@ -155,8 +155,8 @@
       <details id="annual-diagnostics-details" class="decision-details" hidden><summary>Données à vérifier</summary><ul id="annual-diagnostics"></ul></details>
       <details class="decision-details"><summary>Repères et méthode d’évaluation</summary>
         <p>Repères du tableau Blendtool : surface &lt; 10 m², distance &gt; 100 m, rapport dimension/distance &lt; 1/8, angle &lt; 6.5°. Les couleurs de ces colonnes sont indépendantes de l’indicateur temporel. Le guide Swissolar 2023 indique 1/9 ; nous retenons explicitement 1/8 pour ce tableau inspiré de Blendtool.</p>
-        <ul><li><strong>Non critique :</strong> moins de 20 h/an et aucun dépassement des repères temporels.</li><li><strong>Peu critique :</strong> 20 à 60 h/an, sans autre dépassement.</li><li><strong>Critique :</strong> plus de 60 h/an, plus de 60 jours à 30–60 min, plus de 20 jours au-delà de 60 min, ou plus de 120 min un jour (ce dernier critère suit le guide Swissolar).</li><li><strong>À compléter :</strong> bilan incomplet, sans dépassement certain établi.</li></ul>
-        <p>Les journées sans reflet détecté sont exclues des trois classes. 30 et 60 min exactement appartiennent à la classe centrale ; le choix à 30 min est conservateur par rapport au guide Swissolar. Les comparaisons utilisent les valeurs non arrondies. Dans un bilan partiel, une classe intermédiaire incertaine ne suffit pas à établir un dépassement.</p>
+        <ul><li><strong>Non critique :</strong> moins de 20 h/an et aucun dépassement des repères temporels.</li><li><strong>Peu critique :</strong> 20 à 60 h/an, sans autre dépassement.</li><li><strong>Critique :</strong> plus de 60 h/an, plus de 60 jours à 30–60 min, plus de 20 jours au-delà de 60 min, ou plus de 120 min un jour (ce dernier critère suit le guide Swissolar).</li><li><strong>À compléter :</strong> les données disponibles ne permettent pas de classer le risque.</li></ul>
+        <p>Les journées à zéro sont exclues. Exactement 30 et 60 minutes appartiennent à la classe centrale. Chaque fourchette indique combien de jours peuvent appartenir à cette classe selon les périodes indéterminées. Les maxima des trois classes peuvent correspondre à des scénarios différents. Les comparaisons utilisent les valeurs non arrondies.</p>
         <p>Surface inclinée réelle et diagonale de chaque champ ; distance 3D du centre au point d’observation ; angle indicatif = 2 × atan(diagonale / (2 × distance)). Les extrema peuvent correspondre à des champs différents. Aucun rectangle global fictif n’est créé autour de plusieurs champs.</p>
         <p>Calcul par minute sur l’année suisse, transitions détectées affinées à environ une seconde. Les épisodes entièrement entre deux échantillons peuvent être manqués. Le modèle reste limité à 2 km et aux surfaces continues confirmées.</p>
         <p>Sources : <a href="https://www.blendtool.ch/#help" target="_blank" rel="noopener noreferrer">aide Blendtool</a> et <a href="https://pubdb.bfe.admin.ch/fr/publication/download/10403#page=41" target="_blank" rel="noopener noreferrer">guide Swissolar / SuisseEnergie 2023, p. 41–42</a>. L’adaptation à plusieurs champs est propre à Siona AI.</p>
