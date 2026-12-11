@@ -1,0 +1,55 @@
+{
+  "format": "siona-solar-project",
+  "version": 2,
+  "id": "project-cmp-C6",
+  "name": "Comparaison Blendtool C6 · Champ au sol faible pente 10°, reflets rasants vers une route au sud-ouest",
+  "createdAt": "2026-12-11T00:00:00.000Z",
+  "updatedAt": "2026-12-11T00:00:00.000Z",
+  "map": {
+    "center": {
+      "lat": 46.218,
+      "lng": 7.315
+    },
+    "zoom": 18,
+    "basemap": "blank"
+  },
+  "fields": [
+    {
+      "id": "field-7",
+      "name": "Champ plat",
+      "color": "#dc7053",
+      "center": {
+        "lat": 46.218,
+        "lng": 7.315
+      },
+      "widthM": 50,
+      "lengthM": 30,
+      "azimuthDeg": 180,
+      "inclinationDeg": 10,
+      "heightM": 1.5,
+      "terrainAltitudeM": 488,
+      "terrainAltitudeInfo": null,
+      "beamSpreadDeg": 5,
+      "geometryConfirmed": true,
+      "notes": "Installation fictive pour la comparaison avec Blendtool."
+    }
+  ],
+  "observers": [
+    {
+      "id": "observer-75",
+      "name": "Route sud-ouest",
+      "center": {
+        "lat": 46.2168771,
+        "lng": 7.3125982
+      },
+      "terrainAltitudeM": 488,
+      "terrainAltitudeInfo": null,
+      "heightM": 1.5
+    }
+  ],
+  "measurements": [],
+  "simulation": {
+    "instantUTC": "2026-06-21T10:00:00.000Z",
+    "annualYear": 2026
+  }
+}

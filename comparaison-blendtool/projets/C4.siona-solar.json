@@ -1,0 +1,55 @@
+{
+  "format": "siona-solar-project",
+  "version": 2,
+  "id": "project-cmp-C4",
+  "name": "Comparaison Blendtool C4 · Toit est 15°, immeuble à l’est",
+  "createdAt": "2026-12-11T00:00:00.000Z",
+  "updatedAt": "2026-12-11T00:00:00.000Z",
+  "map": {
+    "center": {
+      "lat": 46.226,
+      "lng": 7.345
+    },
+    "zoom": 18,
+    "basemap": "blank"
+  },
+  "fields": [
+    {
+      "id": "field-4",
+      "name": "Toit est",
+      "color": "#dc7053",
+      "center": {
+        "lat": 46.226,
+        "lng": 7.345
+      },
+      "widthM": 30,
+      "lengthM": 12,
+      "azimuthDeg": 90,
+      "inclinationDeg": 15,
+      "heightM": 7,
+      "terrainAltitudeM": 495,
+      "terrainAltitudeInfo": null,
+      "beamSpreadDeg": 5,
+      "geometryConfirmed": true,
+      "notes": "Installation fictive pour la comparaison avec Blendtool."
+    }
+  ],
+  "observers": [
+    {
+      "id": "observer-42",
+      "name": "Immeuble 4e étage",
+      "center": {
+        "lat": 46.2261347,
+        "lng": 7.3461037
+      },
+      "terrainAltitudeM": 495,
+      "terrainAltitudeInfo": null,
+      "heightM": 13
+    }
+  ],
+  "measurements": [],
+  "simulation": {
+    "instantUTC": "2026-06-21T10:00:00.000Z",
+    "annualYear": 2026
+  }
+}

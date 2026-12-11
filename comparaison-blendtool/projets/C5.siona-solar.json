@@ -1,0 +1,74 @@
+{
+  "format": "siona-solar-project",
+  "version": 2,
+  "id": "project-cmp-C5",
+  "name": "Comparaison Blendtool C5 · Deux toits est-ouest 15°, observateur en hauteur",
+  "createdAt": "2026-12-11T00:00:00.000Z",
+  "updatedAt": "2026-12-11T00:00:00.000Z",
+  "map": {
+    "center": {
+      "lat": 46.232,
+      "lng": 7.37
+    },
+    "zoom": 18,
+    "basemap": "blank"
+  },
+  "fields": [
+    {
+      "id": "field-5",
+      "name": "Pan est",
+      "color": "#5b6abf",
+      "center": {
+        "lat": 46.232,
+        "lng": 7.3701039
+      },
+      "widthM": 30,
+      "lengthM": 8,
+      "azimuthDeg": 90,
+      "inclinationDeg": 15,
+      "heightM": 6,
+      "terrainAltitudeM": 500,
+      "terrainAltitudeInfo": null,
+      "beamSpreadDeg": 5,
+      "geometryConfirmed": true,
+      "notes": "Installation fictive pour la comparaison avec Blendtool."
+    },
+    {
+      "id": "field-6",
+      "name": "Pan ouest",
+      "color": "#087f8c",
+      "center": {
+        "lat": 46.232,
+        "lng": 7.3698961
+      },
+      "widthM": 30,
+      "lengthM": 8,
+      "azimuthDeg": 270,
+      "inclinationDeg": 15,
+      "heightM": 6,
+      "terrainAltitudeM": 500,
+      "terrainAltitudeInfo": null,
+      "beamSpreadDeg": 5,
+      "geometryConfirmed": true,
+      "notes": "Installation fictive pour la comparaison avec Blendtool."
+    }
+  ],
+  "observers": [
+    {
+      "id": "observer-67",
+      "name": "Balcon nord",
+      "center": {
+        "lat": 46.2329652,
+        "lng": 7.3695437
+      },
+      "terrainAltitudeM": 500,
+      "terrainAltitudeInfo": null,
+      "heightM": 25
+    }
+  ],
+  "measurements": [],
+  "simulation": {
+    "instantUTC": "2026-06-21T10:00:00.000Z",
+    "annualYear": 2026
+  }
+}

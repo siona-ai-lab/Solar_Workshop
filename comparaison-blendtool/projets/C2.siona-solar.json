@@ -1,0 +1,55 @@
+{
+  "format": "siona-solar-project",
+  "version": 2,
+  "id": "project-cmp-C2",
+  "name": "Comparaison Blendtool C2 · Champ au sol sud 20°, maison sur le coteau",
+  "createdAt": "2026-12-11T00:00:00.000Z",
+  "updatedAt": "2026-12-11T00:00:00.000Z",
+  "map": {
+    "center": {
+      "lat": 46.221,
+      "lng": 7.33
+    },
+    "zoom": 18,
+    "basemap": "blank"
+  },
+  "fields": [
+    {
+      "id": "field-2",
+      "name": "Champ au sol",
+      "color": "#5b6abf",
+      "center": {
+        "lat": 46.221,
+        "lng": 7.33
+      },
+      "widthM": 60,
+      "lengthM": 20,
+      "azimuthDeg": 180,
+      "inclinationDeg": 20,
+      "heightM": 1,
+      "terrainAltitudeM": 490,
+      "terrainAltitudeInfo": null,
+      "beamSpreadDeg": 5,
+      "geometryConfirmed": true,
+      "notes": "Installation fictive pour la comparaison avec Blendtool."
+    }
+  ],
+  "observers": [
+    {
+      "id": "observer-40",
+      "name": "Maison coteau",
+      "center": {
+        "lat": 46.2219432,
+        "lng": 7.3279875
+      },
+      "terrainAltitudeM": 560,
+      "terrainAltitudeInfo": null,
+      "heightM": 4
+    }
+  ],
+  "measurements": [],
+  "simulation": {
+    "instantUTC": "2026-06-21T10:00:00.000Z",
+    "annualYear": 2026
+  }
+}

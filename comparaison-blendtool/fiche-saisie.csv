@@ -1,0 +1,8 @@
+cas;champ;terrain_champ_blendtool_m;atelier_h_an_total;atelier_h_an_double;atelier_jours;atelier_max_min_jour;blendtool_h_an_total;blendtool_h_an_double;blendtool_jours
+C1;Toit sud;496.8;0;0;0;0;16.6;16.6;84
+C2;Champ au sol;480.7;19.33;0;61;20.5;12.25;0.1;55
+C3;Façade ouest;490.7;50.8;0;89;53.8;44.35;0;83
+C4;Toit est;483.3;100.44;0;131;49.5;90.38;0;128
+C5;Pan est;486.3;0;0;0;0;0;0;0
+C5;Pan ouest;486.2;58.35;0;91;41.8;50.28;0;87
+C6;Champ plat;479.3;3.3;3.3;21;12.1;1.2;1.2;13

@@ -1,0 +1,55 @@
+{
+  "format": "siona-solar-project",
+  "version": 2,
+  "id": "project-cmp-C3",
+  "name": "Comparaison Blendtool C3 · Façade quasi verticale (85°) ouest, route à l’ouest",
+  "createdAt": "2026-12-11T00:00:00.000Z",
+  "updatedAt": "2026-12-11T00:00:00.000Z",
+  "map": {
+    "center": {
+      "lat": 46.235,
+      "lng": 7.38
+    },
+    "zoom": 18,
+    "basemap": "blank"
+  },
+  "fields": [
+    {
+      "id": "field-3",
+      "name": "Façade ouest",
+      "color": "#087f8c",
+      "center": {
+        "lat": 46.235,
+        "lng": 7.38
+      },
+      "widthM": 15,
+      "lengthM": 0.7,
+      "azimuthDeg": 270,
+      "inclinationDeg": 85,
+      "heightM": 6,
+      "terrainAltitudeM": 500,
+      "terrainAltitudeInfo": null,
+      "beamSpreadDeg": 5,
+      "geometryConfirmed": true,
+      "notes": "Installation fictive pour la comparaison avec Blendtool."
+    }
+  ],
+  "observers": [
+    {
+      "id": "observer-41",
+      "name": "Conducteur route",
+      "center": {
+        "lat": 46.2347754,
+        "lng": 7.3785065
+      },
+      "terrainAltitudeM": 500,
+      "terrainAltitudeInfo": null,
+      "heightM": 1.5
+    }
+  ],
+  "measurements": [],
+  "simulation": {
+    "instantUTC": "2026-06-21T10:00:00.000Z",
+    "annualYear": 2026
+  }
+}

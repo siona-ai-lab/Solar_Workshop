@@ -1,0 +1,55 @@
+{
+  "format": "siona-solar-project",
+  "version": 2,
+  "id": "project-cmp-C1",
+  "name": "Comparaison Blendtool C1 · Toit sud 30°, fenêtre à l’ouest",
+  "createdAt": "2026-12-11T00:00:00.000Z",
+  "updatedAt": "2026-12-11T00:00:00.000Z",
+  "map": {
+    "center": {
+      "lat": 46.229,
+      "lng": 7.36
+    },
+    "zoom": 18,
+    "basemap": "blank"
+  },
+  "fields": [
+    {
+      "id": "field-1",
+      "name": "Toit sud",
+      "color": "#dc7053",
+      "center": {
+        "lat": 46.229,
+        "lng": 7.36
+      },
+      "widthM": 20,
+      "lengthM": 10,
+      "azimuthDeg": 180,
+      "inclinationDeg": 30,
+      "heightM": 8,
+      "terrainAltitudeM": 495,
+      "terrainAltitudeInfo": null,
+      "beamSpreadDeg": 5,
+      "geometryConfirmed": true,
+      "notes": "Installation fictive pour la comparaison avec Blendtool."
+    }
+  ],
+  "observers": [
+    {
+      "id": "observer-1",
+      "name": "Fenêtre étage",
+      "center": {
+        "lat": 46.2289551,
+        "lng": 7.3591559
+      },
+      "terrainAltitudeM": 495,
+      "terrainAltitudeInfo": null,
+      "heightM": 6
+    }
+  ],
+  "measurements": [],
+  "simulation": {
+    "instantUTC": "2026-06-21T10:00:00.000Z",
+    "annualYear": 2026
+  }
+}
