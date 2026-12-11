@@ -8,26 +8,26 @@
   <title>Atelier solaire · Siona AI</title>
   <link rel="icon" href="assets/sun.svg" type="image/svg+xml">
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
-  <link rel="stylesheet" href="css/styles.css?v=decision-1.2">
-  <script defer src="js/english.js?v=decision-1.2"></script>
-  <script defer src="js/i18n.js"></script>
+  <link rel="stylesheet" href="css/styles.css?v=decision-1.4">
+  <script defer src="js/english.js?v=decision-1.4"></script>
+  <script defer src="js/i18n.js?v=decision-1.4"></script>
   <script defer src="vendor/leaflet/leaflet.js"></script>
-  <script defer src="js/geometry.js"></script>
-  <script defer src="js/project.js?v=terrain-1.0"></script>
-  <script defer src="js/terrain.js"></script>
-  <script defer src="js/solar/building-domain.js"></script>
-  <script defer src="js/solar/building-mask.js?v=annual-1.4"></script>
-  <script defer src="js/building-ui.js"></script>
-  <script defer src="js/solar/relief.js"></script>
-  <script defer src="js/relief-ui.js"></script>
-  <script defer src="js/solar/sun.js"></script>
-  <script defer src="js/solar/reflection.js"></script>
-  <script defer src="js/solar/assessment.js?v=decision-1.2"></script>
-  <script defer src="js/solar/annual.js?v=decision-1.2"></script>
-  <script defer src="js/solar/annual-runner.js?v=annual-1.4"></script>
-  <script defer src="js/annual-ui.js?v=decision-1.2"></script>
-  <script defer src="js/map-editor.js?v=terrain-1.0"></script>
-  <script defer src="js/app.js?v=terrain-1.0"></script>
+  <script defer src="js/geometry.js?v=decision-1.4"></script>
+  <script defer src="js/project.js?v=decision-1.4"></script>
+  <script defer src="js/terrain.js?v=decision-1.4"></script>
+  <script defer src="js/solar/building-domain.js?v=decision-1.4"></script>
+  <script defer src="js/solar/building-mask.js?v=decision-1.4"></script>
+  <script defer src="js/building-ui.js?v=decision-1.4"></script>
+  <script defer src="js/solar/relief.js?v=decision-1.4"></script>
+  <script defer src="js/relief-ui.js?v=decision-1.4"></script>
+  <script defer src="js/solar/sun.js?v=decision-1.4"></script>
+  <script defer src="js/solar/reflection.js?v=decision-1.4"></script>
+  <script defer src="js/solar/assessment.js?v=decision-1.4"></script>
+  <script defer src="js/solar/annual.js?v=decision-1.4"></script>
+  <script defer src="js/solar/annual-runner.js?v=decision-1.4"></script>
+  <script defer src="js/annual-ui.js?v=decision-1.4"></script>
+  <script defer src="js/map-editor.js?v=decision-1.4"></script>
+  <script defer src="js/app.js?v=decision-1.4"></script>
 </head>
 <body>
   <a class="skip-link" href="#draw-field">Aller à l’éditeur</a>
@@ -74,6 +74,7 @@
       <div id="search-results" class="search-results" aria-label="Résultats de recherche" hidden></div>
       <div id="map" tabindex="0" aria-label="Carte interactive. Dessinez deux coins opposés ou ajoutez un champ au centre, puis modifiez ses valeurs dans le panneau."></div>
       <div id="draw-instruction" class="draw-instruction" hidden><span>Cliquez sur deux coins opposés du rectangle.</span><button id="cancel-draw" class="text-button">Annuler <kbd>Échap</kbd></button></div>
+      <button type="button" id="measure-distance" class="button measure-distance" aria-pressed="false">Mesurer une distance</button>
       <div class="map-bottom-toolbar"><div class="basemap-switch" role="group" aria-label="Fond de carte"><button data-basemap="aerial" aria-pressed="true">Photo aérienne</button><button data-basemap="map" aria-pressed="false">Carte</button><button data-basemap="blank" aria-pressed="false">Sans fond</button></div><button id="fit-fields" class="button map-fit" title="Voir tous les champs">⌖ <span>Tout voir</span></button></div>
       <div class="north-indicator" aria-hidden="true">N<span>↑</span></div>
     </section>
@@ -120,7 +121,7 @@
     </form>
     <p id="relief-notice" hidden><span id="relief-status" role="status" hidden></span> <button id="retry-relief" type="button" hidden>Réessayer</button></p>
     <p id="time-error" class="form-error" role="alert" hidden></p>
-    <p class="simulation-assumptions">Réflexions potentielles, avec les masques de relief et des bâtiments selon les réglages de la carte, sans végétation ni météo. Pas de calcul d’intensité. Seule la partie du Soleil au-dessus de l’horizon géométrique (0°) et devant le panneau éclaire sa face. Calcul sans réfraction atmosphérique. Distance maximale champ–observateur : 2 km. Toutes les altitudes doivent partager la référence LN02.</p>
+    <p class="simulation-assumptions">Réflexions potentielles, avec les masques de relief et des bâtiments selon les réglages de la carte, sans végétation ni météo. Pas de calcul d’intensité. Seule la partie du Soleil au-dessus de l’horizon géométrique (0°) et devant le panneau éclaire sa face. Calcul sans réfraction atmosphérique. Un reflet vu trop près du Soleil direct (angle réglable dans l’étude annuelle, 20° par défaut selon Swissolar) est signalé comme double éblouissement et exclu de l’évaluation, sauf si les masques activés prouvent que le Soleil est caché à l’observateur. Distance maximale champ–observateur : 2 km. Toutes les altitudes doivent partager la référence LN02.</p>
     <p id="calculation-status" role="status">Complétez les surfaces et les points d’observation, puis lancez le calcul.</p>
     <div id="calculation-results" hidden>
       <div id="sun-summary" class="sun-summary"></div>
@@ -132,22 +133,24 @@
     <div class="simulation-heading"><div><span class="eyebrow">DURÉES PAR POINT D’OBSERVATION</span><h2 id="annual-title">Étude annuelle</h2></div><span class="prototype-badge">Plusieurs champs · une durée d’exposition</span></div>
     <form id="annual-form" class="simulation-controls">
       <label>Année étudiée<input id="annual-year" type="number" min="1902" max="2099" step="1" required></label>
+      <label>Angle de double éblouissement [°]<input id="double-glare-deg" type="number" min="0" max="20" step="0.5" required></label>
       <button id="annual-start" type="submit" class="button primary">Calculer l’année</button>
       <button id="annual-cancel" type="button" class="button secondary" hidden>Annuler le calcul annuel</button>
     </form>
-    <p class="simulation-assumptions">Durées cumulées par jour et par observateur. Les reflets simultanés de plusieurs champs comptent une seule fois. Le calcul tient compte des bâtiments et du relief selon les options activées sur la carte. L’horizon géométrique est à 0° et la réfraction atmosphérique est ignorée.</p>
+    <p class="simulation-assumptions">Durées cumulées par jour et par observateur. Les reflets simultanés de plusieurs champs comptent une seule fois. Le calcul tient compte des bâtiments et du relief selon les options activées sur la carte. L’horizon géométrique est à 0° et la réfraction atmosphérique est ignorée. Le double éblouissement (reflet vu à moins de l’angle choisi du Soleil direct, 20° par défaut selon Swissolar, 0° pour ne rien exclure) est exclu des durées évaluées et affiché à part, sauf si les masques activés prouvent que le Soleil est caché à l’observateur.</p>
     <div id="annual-progress-wrap" class="annual-progress-wrap" hidden><label class="sr-only" for="annual-progress">Progression du calcul annuel</label><progress id="annual-progress" max="1" value="0"></progress><span id="annual-progress-text">0 %</span></div>
     <p id="annual-status" role="status">Ajoutez au moins un champ et un point d’observation, puis lancez l’étude annuelle.</p>
     <div id="annual-results" hidden>
       <div class="result-scroll decision-scroll" tabindex="0" role="region" aria-label="Tableau annuel, défilement horizontal possible">
         <table class="reflection-table decision-table"><caption>Résultats annuels par point d’observation</caption>
-          <thead><tr><th scope="col">Observation</th><th scope="col">Surface totale<br><span>[m²]</span></th><th scope="col">Distance min.<br><span>[m]</span></th><th scope="col">Rapport dimension / distance max.</th><th scope="col">Angle de vision max.<br><span>[°]</span></th><th scope="col">Jours avec<br>moins de 30 min</th><th scope="col">Jours avec<br>30 à 60 min</th><th scope="col">Jours avec<br>plus de 60 min</th><th scope="col">Reflets détectés<br><span>[h/an]</span></th><th scope="col">Durée indéterminée<br><span>[h/an]</span></th><th scope="col">Maximum prudent<br><span>[h/an]</span></th><th scope="col">Indicateur de risque</th></tr></thead>
+          <thead><tr><th scope="col">Observation</th><th scope="col">Surface totale<br><span>[m²]</span></th><th scope="col">Distance min.<br><span>[m]</span></th><th scope="col">Rapport dimension / distance max.</th><th scope="col">Angle de vision max.<br><span>[°]</span></th><th scope="col">Jours avec<br>moins de 30 min</th><th scope="col">Jours avec<br>30 à 60 min</th><th scope="col">Jours avec<br>plus de 60 min</th><th scope="col">Reflets détectés<br><span>[h/an]</span></th><th scope="col">Durée indéterminée<br><span>[h/an]</span></th><th scope="col">Maximum prudent<br><span>[h/an]</span></th><th scope="col">Double éblouissement exclu<br><span>[h/an]</span></th><th scope="col">Indicateur de risque</th></tr></thead>
           <tbody id="annual-summary-rows"></tbody>
         </table>
       </div>
       <p class="decision-note">Les valeurs orange signalent les repères à examiner. L’indicateur de risque repose sur les durées. Pour plusieurs champs : surface totale, distance minimale, rapport et angle maximaux calculés champ par champ.</p>
       <p id="annual-partial-note" class="decision-note decision-incomplete-note" hidden>* Bilan partiel. Lorsque les durées peuvent être bornées, l’indicateur retient le risque le plus élevé compatible avec les heures détectées et indéterminées, en tenant compte des seuils annuels et journaliers.</p>
-      <p class="decision-note">Évaluation indicative, avec les masques de relief et des bâtiments en option, sans météo, intensité ni exclusion du Soleil direct. Ces repères ne sont pas des limites réglementaires.</p>
+      <p class="decision-note">Évaluation indicative, avec les masques de relief et des bâtiments en option, sans météo ni intensité. Les reflets vus trop près du Soleil direct (double éblouissement) sont exclus de l’indicateur et affichés à part, sauf si les masques prouvent le Soleil caché à l’observateur. Ces repères ne sont pas des limites réglementaires.</p>
+      <p id="annual-angle-note" class="decision-note"></p>
       <div class="annual-exports">
         <button id="annual-export-summary" class="button primary">↓ Exporter le tableau CSV</button>
         <details class="annual-export-details"><summary>Exports détaillés</summary><div><button id="annual-export-daily" class="button secondary">Durées journalières CSV</button><button id="annual-export-intervals" class="button secondary">Intervalles par champ et fusionnés CSV</button></div></details>
@@ -165,7 +168,7 @@
   </section>
   <footer class="app-footer"><span><i class="status-dot"></i> Éditeur local <span class="footer-detail">· Champs indépendants</span></span><span id="map-status">Cartes, recherche et altitudes automatiques : connexion Internet requise</span></footer>
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
-  <dialog id="help-dialog"><div class="dialog-heading"><span class="eyebrow">PRISE EN MAIN</span><button id="help-close" class="icon-button" aria-label="Fermer le guide">×</button></div><h2>Un site, plusieurs champs.</h2><p>Créez les rectangles de votre installation, puis ajustez chaque champ indépendamment.</p><dl class="help-commands"><dt>Dessiner</dt><dd>Activez « Dessiner un champ », puis cliquez ou touchez deux coins opposés.</dd><dt>Déplacer</dt><dd>Faites glisser la poignée centrale du champ sélectionné.</dd><dt>Redimensionner</dt><dd>Déplacez une poignée d’angle. L’angle opposé reste fixe.</dd><dt>Orienter</dt><dd>Déplacez la poignée ronde de rotation ou saisissez un angle dans les propriétés.</dd><dt>Au clavier</dt><dd>Ajoutez un rectangle au centre de la carte, puis saisissez ses dimensions et coordonnées. Ctrl / ⌘ Z annule ; Maj rétablit. Échap quitte le dessin.</dd><dt>Conserver</dt><dd>Le projet est sauvegardé automatiquement dans ce navigateur. Exportez un fichier JSON pour l’archiver ou l’ouvrir ailleurs.</dd></dl><div class="help-note">Cette version calcule les possibilités de réflexion à un instant donné. L’altitude du terrain est récupérée automatiquement en Suisse et reste modifiable. Confirmez les surfaces 3D et renseignez les hauteurs des panneaux et points observés, puis utilisez « Soleil et réflexions ». La flèche indique le sens descendant de la pente. « Étude annuelle » calcule les durées par observateur en fusionnant les périodes des champs. Choisissez l’année, puis lancez le calcul ; il peut être annulé. Les exports CSV conservent les bilans et les intervalles. Les résultats ne mesurent ni intensité ni conformité. Échap annule aussi le placement d’un observateur.</div><p class="input-help">Leaflet est inclus localement. Les fonds swisstopo et la recherche d’adresses utilisent Internet. Le mode « Sans fond » fonctionne sans réseau.</p></dialog>
+  <dialog id="help-dialog"><div class="dialog-heading"><span class="eyebrow">PRISE EN MAIN</span><button id="help-close" class="icon-button" aria-label="Fermer le guide">×</button></div><h2>Un site, plusieurs champs.</h2><p>Créez les rectangles de votre installation, puis ajustez chaque champ indépendamment.</p><dl class="help-commands"><dt>Dessiner</dt><dd>Activez « Dessiner un champ », puis cliquez ou touchez deux coins opposés.</dd><dt>Déplacer</dt><dd>Faites glisser la poignée centrale du champ sélectionné.</dd><dt>Redimensionner</dt><dd>Déplacez une poignée d’angle. L’angle opposé reste fixe.</dd><dt>Orienter</dt><dd>Déplacez la poignée ronde de rotation ou saisissez un angle dans les propriétés.</dd><dt>Mesurer une distance</dt><dd>Cliquez sur le départ, déplacez le pointeur pour lire la distance, puis cliquez sur l’arrivée. Pour effacer une mesure, sélectionnez son trait ou son étiquette et appuyez sur Suppr ou ⌫.</dd><dt>Au clavier</dt><dd>Ajoutez un rectangle au centre de la carte, puis saisissez ses dimensions et coordonnées. Ctrl / ⌘ Z annule ; Maj rétablit. Échap quitte le dessin.</dd><dt>Conserver</dt><dd>Le projet est sauvegardé automatiquement dans ce navigateur. Exportez un fichier JSON pour l’archiver ou l’ouvrir ailleurs.</dd></dl><div class="help-note">Cette version calcule les possibilités de réflexion à un instant donné. L’altitude du terrain est récupérée automatiquement en Suisse et reste modifiable. Confirmez les surfaces 3D et renseignez les hauteurs des panneaux et points observés, puis utilisez « Soleil et réflexions ». La flèche indique le sens descendant de la pente. « Étude annuelle » calcule les durées par observateur en fusionnant les périodes des champs. Choisissez l’année, puis lancez le calcul ; il peut être annulé. Les exports CSV conservent les bilans et les intervalles. Les résultats ne mesurent ni intensité ni conformité. Échap annule aussi le placement d’un observateur.</div><p class="input-help">Leaflet est inclus localement. Les fonds swisstopo et la recherche d’adresses utilisent Internet. Le mode « Sans fond » fonctionne sans réseau.</p></dialog>
   <dialog id="confirm-dialog"><h2 id="confirm-title"></h2><p id="confirm-description"></p><div class="dialog-actions"><button id="confirm-cancel" class="button secondary">Annuler</button><button id="confirm-accept" class="button primary">Continuer</button></div></dialog>
   <noscript>Activez JavaScript pour utiliser l’éditeur cartographique.</noscript>
 </body>

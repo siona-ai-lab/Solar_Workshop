@@ -10,6 +10,8 @@ const norm = (v) => Math.hypot(...v);
 const unit = (v) => v.map((x) => x / norm(v));
 const dot = (a, b) => a.reduce((s, x, i) => s + x * b[i], 0);
 const angle = (a, b) => Math.acos(Math.max(-1, Math.min(1, dot(unit(a), unit(b)))));
+// Grazing tests check the optics: a double glare is still a reflection that reaches the observer.
+const optics = (result) => result.status === 'double' ? 'potential' : result.status;
 function field() { return { ...P.createField({ lat: 46.5, lng: 6.6 }), inclinationDeg: 0, heightM: 10, terrainAltitudeM: 500 }; }
 function observer() { return { ...P.createObserver(G.offset(field().center, 0, 100)), heightM: 110, terrainAltitudeM: 500 }; }
 const sun = { vector: unit([0, -1, 1]), elevationDeg: 45, radiusDeg: 0.2666 };
@@ -153,7 +155,7 @@ test('disque sur l’horizon : un reflet accessible depuis le bord du panneau es
     const o = { ...observer(), center: G.offset(f.center, east, 0) };
     const pair = R.preparePair(f, o, panel);
     for (const fast of [false, true]) {
-      assert.equal(R.evaluatePair(pair, horizon, fast).status, expected);
+      assert.equal(optics(R.evaluatePair(pair, horizon, fast)), expected);
     }
   }
 });
@@ -170,7 +172,7 @@ test('incidence rasante sur la face : conserver le contact avec le cône du disq
     const angularRadius = Math.asin(Math.max(...panel.corners.map(norm)) / norm(target));
     const prepared = { panel, target, beamSpreadDeg: f.beamSpreadDeg, angularRadius };
     for (const fast of [false, true]) {
-      assert.equal(R.evaluatePair(prepared, tangent, fast).status, expected);
+      assert.equal(optics(R.evaluatePair(prepared, tangent, fast)), expected);
     }
   }
 });
@@ -205,7 +207,7 @@ test('même faisceau total : refléter seulement le croissant au-dessus de l’h
     const target = R.reflect(ray(elevation), panel.normal).map(v => v * 1500);
     const prepared = { panel, target, beamSpreadDeg: 0, angularRadius: Math.asin(Math.max(...panel.corners.map(norm)) / norm(target)) };
     assert.ok(R.closestDirection(panel.corners, panel.normal, target, R.reflect(grazingSun.vector, panel.normal)).angleRad < grazingSun.radiusDeg * D);
-    for (const fast of [false, true]) assert.equal(R.evaluatePair(prepared, grazingSun, fast).status, expected);
+    for (const fast of [false, true]) assert.equal(optics(R.evaluatePair(prepared, grazingSun, fast)), expected);
   }
 });
 
@@ -238,7 +240,7 @@ test('double découpe horizon/face : comparaison avec un balayage indépendant d
     if (possible && !witness) continue; // Only assert cases certified by the grid.
     const expected = witness ? 'potential' : 'clear';
     counts[expected]++;
-    for (const fast of [false,true]) assert.equal(R.evaluatePair(prepared,sun,fast).status,expected);
+    for (const fast of [false,true]) assert.equal(optics(R.evaluatePair(prepared,sun,fast)),expected);
   }
   assert.ok(counts.potential >= 3 && counts.clear >= 3, JSON.stringify(counts));
 });
@@ -252,6 +254,46 @@ test('aucun reflet si les portions au-dessus de l’horizon et devant la face so
     const sun = { vector, radiusDeg: 0.27, elevationDeg: Math.asin(vector[2])/D };
     assert.ok(Math.abs(sun.elevationDeg) < sun.radiusDeg);
     assert.ok(Math.abs(Math.asin(dot(vector, panel.normal))/D) < sun.radiusDeg);
-    for (const fast of [false,true]) assert.equal(R.evaluatePair(pair,sun,fast).status,expected);
+    for (const fast of [false,true]) assert.equal(optics(R.evaluatePair(pair,sun,fast)),expected);
+  }
+});
+
+test('double éblouissement : reflet à moins de 20° du Soleil direct, vu depuis l’observateur', () => {
+  // Horizontal mirror: the observer sees the field at the Sun's depression, i.e. 2 × elevation from the Sun.
+  const panel = { normal:[0,0,1], corners:[[-2,-2,0],[2,-2,0],[2,2,0],[-2,2,0]] };
+  const at = (elevationDeg) => {
+    const e = elevationDeg * D, sun = { vector:[-Math.cos(e),0,Math.sin(e)], elevationDeg, radiusDeg:0.26 };
+    return R.evaluatePair({ panel, target:[100,0,100*Math.tan(e)], beamSpreadDeg:5 }, sun);
+  };
+  assert.equal(at(5).status, 'double');      // 10° from the Sun
+  assert.match(at(5).message, /Double éblouissement/);
+  assert.equal(at(9.9).status, 'double');    // 19.8°
+  assert.equal(at(10.1).status, 'potential'); // 20.2°
+  assert.equal(at(30).status, 'potential');
+  assert.equal(R.DOUBLE_GLARE_DEG, 20);
+});
+
+test('angle de double éblouissement réglable : 0 à 20°, absent = 20°, inclus dans la signature', () => {
+  const panel = { normal:[0,0,1], corners:[[-2,-2,0],[2,-2,0],[2,2,0],[-2,2,0]] };
+  const at = (elevationDeg, doubleGlareDeg) => {
+    const e = elevationDeg * D, sun = { vector:[-Math.cos(e),0,Math.sin(e)], elevationDeg, radiusDeg:0.26 };
+    return R.evaluatePair({ panel, target:[100,0,100*Math.tan(e)], beamSpreadDeg:5, doubleGlareDeg }, sun).status;
+  };
+  assert.equal(at(9, undefined), 'double'); // 18° from the Sun, 20° by default
+  assert.equal(at(9, 17), 'potential');
+  assert.equal(at(8, 17), 'double');        // 16°
+  assert.equal(at(1, 0), 'potential');      // 0° excludes nothing
+  const p = P.createProject();
+  assert.equal(p.simulation.doubleGlareDeg, undefined);
+  assert.equal(R.doubleGlareDeg(p), 20);
+  const base = R.signature(p);
+  p.simulation.doubleGlareDeg = 17;
+  assert.equal(P.validateProject(p).simulation.doubleGlareDeg, 17);
+  assert.notEqual(R.signature(p), base);
+  p.simulation.doubleGlareDeg = 20;
+  assert.equal(P.validateProject(p).simulation.doubleGlareDeg, undefined); // normalised to the default
+  for (const bad of [-1, 20.5, 25, NaN, '17']) {
+    p.simulation.doubleGlareDeg = bad;
+    assert.throws(() => P.validateProject(p));
   }
 });

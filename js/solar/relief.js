@@ -6,6 +6,12 @@
   'use strict';
   const NEAR = 2000, FAR = 100000, RADIUS = 6371000;
   const NEAR_TILE = 1000, FAR_TILE = 20000;
+  // Ground within this horizontal distance of the panel point or of the
+  // observer is not tested. Their heights come from the project, while one
+  // 2 m cell and its margin cannot describe the ground right under them.
+  // 3 m covers the whole cell that contains the point (diagonal 2.83 m).
+  // Ignoring an obstacle can only keep a reflection, never remove one.
+  const ENDPOINT_MARGIN = 3;
   const tileKey = (x, y, span) => Math.floor(x / span) + '_' + Math.floor(y / span);
   const gridDistance = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
   const xy = pos => {
@@ -165,21 +171,17 @@
 
   // Traverse each raster cell touched by the projected ray. Height in the
   // tangent frame is quadratic in distance once curvature is included.
-  function sight(model, point, direction, limit, horizon = FAR, start = 0) {
+  function sight(model, point, direction, limit, horizon = FAR, start = ENDPOINT_MARGIN) {
     if (model.unavailable) return 'missing';
     const outgoing = Number.isFinite(limit);
     const horizontal = Math.hypot(direction[0], direction[1]);
-    if (horizontal < 1e-10) {
-      const offset = model.toGrid(point[0], point[1]);
-      const [low, high] = cell(model.data, 'near', model.origin[0] + offset[0], model.origin[1] + offset[1]);
-      if (!Number.isFinite(high)) return 'missing';
-      const z = model.base + point[2], end = outgoing ? z + direction[2] * limit : Infinity;
-      return Math.min(z, end) > high ? 'free' : Math.min(z, end) < low ? 'blocked' : 'unknown';
-    }
+    // A vertical ray never leaves the ground excluded around its start.
+    if (horizontal < 1e-10) return 'free';
     const [dx, dy] = model.toGrid(direction[0] / horizontal, direction[1] / horizontal);
     const [ox, oy] = model.toGrid(point[0], point[1]);
     const x0 = model.origin[0] + ox, y0 = model.origin[1] + oy;
-    const max = outgoing ? limit * horizontal : horizon;
+    // The outgoing ray ends at the observer: skip the ground next to it too.
+    const max = outgoing ? limit * horizontal - ENDPOINT_MARGIN : horizon;
     const slope = direction[2] / horizontal;
     const z = t => model.base + point[2] + slope * t + ((point[0] + direction[0] * t / horizontal) ** 2 +
       (point[1] + direction[1] * t / horizontal) ** 2) / (2 * RADIUS);
@@ -264,8 +266,11 @@
   function blocksObserver(model, panel, target) {
     if (model.unavailable) return false;
     const count = Math.max(16, Math.ceil(Math.hypot(target[0], target[1]) / 2));
+    const shortest = Math.min(...panel.corners.map(p => Math.hypot(target[0] - p[0], target[1] - p[1])));
     for (let i = 1; i < count; i++) {
       const f = i / count;
+      // Same exclusion as sight(): no section touches the ground next to either end.
+      if (f * shortest < ENDPOINT_MARGIN || (1 - f) * shortest < ENDPOINT_MARGIN) continue;
       if (sectionBlocked(model, panel.corners.map(p => p.map((v, j) => v + f * (target[j] - v))), 'near')) return true;
     }
     return false;
@@ -276,7 +281,7 @@
     const horizontal = Math.hypot(directions[0][0], directions[0][1]);
     if (horizontal < 1e-8) return false;
     return patches.every(patch => {
-      for (let distance = 2; distance <= FAR; distance += distance < 100 ? 2 : Math.max(2, distance * 0.025)) {
+      for (let distance = ENDPOINT_MARGIN; distance <= FAR; distance += distance < 100 ? 2 : Math.max(2, distance * 0.025)) {
         const points = patch.flatMap(p => directions.map(d => p.map((v, j) => v + distance / horizontal * d[j])));
         const radii = points.map(p => Math.hypot(p[0], p[1]));
         if (Math.max(...radii) > FAR) break;

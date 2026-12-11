@@ -65,3 +65,29 @@ test('occultation du disque solaire et limite de 300 m sur le trajet incident',(
   assert.equal(result(-50),'clear');
   assert.equal(result(-400),'potential');
 });
+
+test('double éblouissement : un bâtiment qui cache le Soleil à l’observateur annule l’exclusion',()=>{
+  const R=require('../js/solar/reflection');
+  const panel={normal:[0,0,1],corners:[[-2,-2,0],[2,-2,0],[2,2,0],[-2,2,0]]};
+  const e=5*Math.PI/180, sun={vector:[-Math.cos(e),0,Math.sin(e)],elevationDeg:5,radiusDeg:0.26};
+  const target=[100,0,100*Math.tan(e)];
+  // Triangle suspendu à x = -50 : le rayon solaire de l'œil le traverse vers
+  // z ≈ 22 m, celui du panneau passe dessous (z ≈ 4,5 m).
+  function maskAt(y){
+    const tri=[[-50,y-40,10],[-50,y+40,10],[-50,y,60]];
+    const low=[0,1,2].map(i=>Math.min(...tri.map(p=>p[i]))),high=[0,1,2].map(i=>Math.max(...tri.map(p=>p[i])));
+    return {groups:[{low,high,tris:[tri]}],complete:true,width:4,length:4,az:0};
+  }
+  const evaluate=mask=>R.evaluatePair({panel,target,beamSpreadDeg:8,mask},sun);
+  assert.equal(evaluate(null).status,'double');
+  const hidden=evaluate(maskAt(0));
+  assert.equal(hidden.status,'potential');
+  assert.match(hidden.message,/Soleil direct masqué/);
+  // Triangle écarté : le Soleil reste visible, l'exclusion s'applique.
+  assert.equal(evaluate(maskAt(200)).status,'double');
+  // Le disque déborde du triangle (bord à 0,1 m du rayon central) : pas de preuve.
+  const t=(-50-target[0])/sun.vector[0], eye=target.map((v,i)=>v+t*sun.vector[i]);
+  const edge=[[-50,-40,eye[2]-0.1],[-50,40,eye[2]-0.1],[-50,0,eye[2]+50]];
+  const low=[0,1,2].map(i=>Math.min(...edge.map(p=>p[i]))),high=[0,1,2].map(i=>Math.max(...edge.map(p=>p[i])));
+  assert.equal(evaluate({groups:[{low,high,tris:[edge]}],complete:true,width:4,length:4,az:0}).status,'double');
+});

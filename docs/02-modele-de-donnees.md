@@ -21,6 +21,8 @@ Le projet conserve `format: "siona-solar-project"`, `id`, `name`, `createdAt`, `
 
 Chaque champ conserve `id`, `name`, `color`, `center`, `widthM`, `lengthM`, `azimuthDeg`, `inclinationDeg`, `heightM`, `terrainAltitudeM`, `notes`. Il ajoute `beamSpreadDeg` (ouverture totale du matériau sous illumination parallèle, 5° à la création) et `geometryConfirmed` (booléen).
 
+Le tableau facultatif `measurements` conserve les mesures de la carte. Chaque segment contient deux points WGS84 `{ lat, lng }` dans l’ordre des clics. L’éditeur calcule la distance en mètres à partir de ces points. Les anciens projets s’ouvrent avec une liste vide.
+
 ## Conventions
 
 - Centre en latitude/longitude WGS84. Largeur et profondeur en mètres horizontaux.
@@ -34,6 +36,8 @@ Chaque champ conserve `id`, `name`, `color`, `center`, `widthM`, `lengthM`, `azi
 - Coordonnées 3D, résultats, sélection et historique sont dérivés ou temporaires, non enregistrés dans le JSON. Recalculer après réouverture.
 
 L’année annuelle est indépendante de l’instant ponctuel. `simulation.annualYear` est un entier 1902–2099. Si absente dans un ancien v2 ou une v1, elle est initialisée avec l’année UTC de l’instant, ramenée à 1902 au minimum. Les résultats annuels ne sont pas persistés dans le projet ; les CSV servent à les conserver.
+
+`simulation.doubleGlareDeg` règle l’angle de double éblouissement, en degrés, de 0 à 20. La propriété n’est écrite que si l’angle diffère de 20° (repère Swissolar) ; absente, elle vaut 20°. 0° désactive l’exclusion. Le plafond de 20° empêche d’exclure plus de temps que le repère.
 
 ## Migration et sauvegarde
 

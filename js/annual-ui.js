@@ -4,9 +4,9 @@
   const translate = globalThis.SolarI18n?.t || ((key) => key);
   const setStatus = globalThis.SolarI18n?.status || ((element, format) => { element.textContent = format(); });
   window.SolarAnnualUI = class {
-    constructor({ getProject, setYear, validateInputs, getBuildings, getRelief }) {
+    constructor({ getProject, setYear, setDoubleGlare, validateInputs, getBuildings, getRelief }) {
       this.getRelief = getRelief;
-      this.getBuildings = getBuildings; this.getProject = getProject; this.setYear = setYear; this.validateInputs = validateInputs;
+      this.getBuildings = getBuildings; this.getProject = getProject; this.setYear = setYear; this.setDoubleGlare = setDoubleGlare; this.validateInputs = validateInputs;
       this.runner = SolarAnnualRunner(); this.result = null; this.summary = null; this.running = false;
       this.$ = (id) => document.getElementById(id);
       this.$('annual-form').addEventListener('submit', (event) => { event.preventDefault(); this.start(); });
@@ -16,6 +16,11 @@
       });
       this.$('annual-year').addEventListener('change', () => {
         if (this.$('annual-year').checkValidity()) this.setYear(this.$('annual-year').valueAsNumber);
+      });
+      // Same pattern as the year: keep the typed text until it is valid.
+      this.$('double-glare-deg').addEventListener('input', () => {
+        this.invalidate();
+        if (this.$('double-glare-deg').checkValidity()) this.setDoubleGlare?.(this.$('double-glare-deg').valueAsNumber);
       });
       this.$('annual-cancel').addEventListener('click', () => {
         this.invalidate(); setStatus(this.$('annual-status'), () => translate('Calcul annulé. Aucun bilan partiel n’est présenté comme résultat annuel.'));
@@ -31,6 +36,7 @@
     }
     sync(project, preserveYear = false) {
       if (!preserveYear && document.activeElement !== this.$('annual-year')) this.$('annual-year').value = project.simulation.annualYear;
+      if (!preserveYear && document.activeElement !== this.$('double-glare-deg')) this.$('double-glare-deg').value = project.simulation.doubleGlareDeg ?? 20;
       this.$('annual-start').disabled = this.running || !project.fields.length || !project.observers.length;
     }
     invalidate() {
@@ -101,6 +107,10 @@
       setStatus(this.$('annual-status'), () => translate('Résultats ') + r.year + ' · ' + translate('Points d’observation : ') + r.observers.length +
         (partial ? ' · ' + translate('Bilans partiels : ') + partial : '') + '.');
       this.$('annual-partial-note').hidden = partial === 0;
+      const angle = this.summary.doubleGlareDeg, note = this.$('annual-angle-note');
+      setStatus(note, () => translate('Angle de double éblouissement : ') + angle + translate(angle === 20 ? '° (repère Swissolar).'
+        : angle === 0 ? '°, aucun reflet n’est exclu.' : '°, plus prudent que le repère Swissolar de 20° : moins de temps est exclu.'));
+      note.classList.toggle('decision-incomplete-note', angle !== 20);
       this.$('annual-summary-rows').replaceChildren(...this.summary.rows.map((row) => {
         const tr = document.createElement('tr'), g = row.geometry, t = row.timing;
         const name = document.createElement('th'); name.scope = 'row'; name.textContent = row.name;
@@ -122,6 +132,7 @@
           this.cell(this.num(t.unknownHours), {attention: t.unknownHours > 0, title: translate('Heures indéterminées hors reflets détectés.')}),
           this.cell(this.num(t.upperHours), {title: translate('Somme des heures détectées et indéterminées.'),
             attention: t.upperHours > 60}),
+          this.cell(this.num(t.doubleHours), {title: translate('Reflets vus à moins de l’angle de double éblouissement du Soleil direct (20° selon Swissolar). L’observateur est déjà ébloui par le Soleil : ce temps est exclu de l’indicateur de risque et affiché pour information. Avec les masques, un Soleil prouvé caché à l’observateur annule l’exclusion.')}),
           this.riskCell(row));
         return tr;
       }));

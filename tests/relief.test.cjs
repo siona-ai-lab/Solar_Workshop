@@ -74,3 +74,45 @@ test('un morceau du disque visible au-dessus d’une crête peut encore atteindr
   assert.equal(run(flat).status,'potential');
   assert.equal(run(far).status,'potential');
 });
+
+// In model(), the panel reference is 20 m above flat ground at altitude 0.
+const ray = (from, to) => {
+  const d = to.map((v, i) => v - from[i]), length = Math.hypot(...d);
+  return [from, d.map(v => v / length), length];
+};
+test('le sol sous l’observateur et sous le départ du panneau n’est pas testé', () => {
+  const flat = model();
+  // Car drivers: 1.1 and 1.2 m used to stay inside the ±1.25 m cell margin.
+  for (const eye of [1.1, 1.2]) {
+    assert.equal(Relief.sight(flat, ...ray([0,0,0], [150,0,eye - 20])), 'free');
+  }
+  // A panel point 0.5 m above the ground, with the Sun 20° high.
+  const low = [0,0,-19.5], angle = 20 * Math.PI / 180;
+  assert.equal(Relief.sight(flat, low, [-Math.cos(angle),0,Math.sin(angle)], Infinity), 'free');
+  // A ray that stays within the margin beyond 3 m remains open.
+  assert.equal(Relief.sight(flat, ...ray([0,0,0], [150,0,0.3 - 20])), 'unknown');
+});
+test('un obstacle au-delà de 3 m masque encore, un écart sous l’observateur est ignoré', () => {
+  const observer = [150,0,1.1 - 20];
+  const wall = model(x => x >= 140 && x < 146 ? 5 : 0);
+  assert.equal(Relief.sight(wall, ...ray([0,0,0], observer)), 'blocked');
+  assert.equal(Relief.blocksObserver(wall, panel, observer), true);
+  // Ground 3 m higher right under the observer, e.g. an altitude entered by hand.
+  const step = model(x => x >= 148 && x < 152 ? 3 : 0);
+  assert.equal(Relief.sight(step, ...ray([0,0,0], observer)), 'free');
+  assert.equal(Relief.blocksObserver(step, panel, observer), false);
+});
+
+test('double éblouissement : une crête qui cache le Soleil à l’observateur annule l’exclusion', () => {
+  const e = 2 * Math.PI / 180, low = { vector:[-Math.cos(e),0,Math.sin(e)], elevationDeg:2, radiusDeg:0.26 };
+  const eye = [100, 30, Math.hypot(100, 30) * Math.tan(e)];
+  const run = relief => Reflection.evaluatePair({panel,target:eye,beamSpreadDeg:40,relief}, low);
+  assert.equal(run(null).status, 'double');
+  assert.equal(run(model()).status, 'double');
+  // Crête limitée à 10 < y < 60 : elle coupe le Soleil vu par l'œil (y = 30),
+  // pas le rayon incident sur le panneau (|y| ≤ 2).
+  const ridge = model((x, y) => x >= -500 && x < -300 && y >= 10 && y < 60 ? 300 : 0);
+  const result = run(ridge);
+  assert.equal(result.status, 'potential');
+  assert.match(result.message, /Soleil direct masqué/);
+});

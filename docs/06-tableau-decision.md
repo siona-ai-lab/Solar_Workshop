@@ -1,4 +1,4 @@
-# Tableau de décision — decision-1.2
+# Tableau de décision — decision-1.4
 
 Livraison du 27 octobre 2026. Cette synthèse remplace les anciens bilans, graphique mensuel et tableaux journaliers de la page annuelle. Une ligne correspond à un observateur. Le calcul physique et l’intégration temporelle `annual-1.0` ne changent pas. Les détails journaliers et horaires restent exportables.
 
@@ -52,7 +52,9 @@ Les quotas sont inclusifs : 60 jours centraux et 20 jours longs restent admissib
 
 ## Bilans partiels
 
-Le tableau affiche les heures détectées, les heures indéterminées en dehors de ces reflets et leur somme comme maximum prudent. Le bilan partiel reste signalé même si ce maximum permet de stabiliser le classement.
+Le tableau affiche les heures détectées, les heures indéterminées en dehors de ces reflets et leur somme comme maximum prudent. Une colonne d’information indique les heures de double éblouissement exclues : reflets vus à moins de l’angle choisi du Soleil direct (20° par défaut, repère Swissolar), retirés des durées et de l’indicateur, comme dans Blendtool. Avec les masques, un Soleil prouvé caché à l’observateur annule l’exclusion : le reflet est alors compté normalement. Elle permet de voir ce qu’une autre hypothèse sur ce critère changerait. Le bilan partiel reste signalé même si ce maximum permet de stabiliser le classement.
+
+L’angle se règle dans le formulaire de l’étude annuelle, de 0 à 20° par pas de 0,5°. Il s’applique aussi au calcul instantané et est enregistré dans le projet. Une note sous le tableau rappelle l’angle utilisé ; elle passe en orange lorsqu’il diffère de 20°. Un angle plus petit est plus prudent : moins de temps est exclu. Au-delà de 20°, la saisie est refusée.
 
 Pour chaque jour, le total détecté fixe la borne basse et le total détecté augmenté des minutes indéterminées fixe la borne haute. Le tableau affiche le nombre de jours inévitablement dans chaque classe et le nombre qui pourraient y entrer. Les maxima des trois classes peuvent correspondre à des résolutions différentes et ne s’additionnent pas. Pour la classe centrale, un jour est certain si son intervalle entier reste entre 30 et 60 minutes. Il est possible dès que son intervalle recoupe cette classe. L’indicateur signale chaque repère critique que ces bornes permettent d’atteindre au-delà de sa valeur.
 
@@ -60,7 +62,7 @@ Pour chaque jour, le total détecté fixe la borne basse et le total détecté a
 
 `js/solar/assessment.js` contient les fonctions pures de géométrie, comptage, décision et export. `js/annual-ui.js` vérifie la signature du projet et du résultat annuel avant la synthèse et avant le téléchargement. Les modifications du projet invalident le résultat et la synthèse ; les réponses tardives restent rejetées par le cycle existant.
 
-Le bouton principal exporte les colonnes du tableau, le statut partiel, les heures indéterminées, les bornes prudentes annuelle et quotidienne, les fourchettes de jours, les motifs et les versions du moteur et de la synthèse. Les données manquantes restent vides dans le CSV. Format : UTF-8 avec BOM, séparateur point-virgule, champs entre guillemets, décimales avec point, noms échappés et préfixes de formule neutralisés. Les fichiers journaliers et horaires existants restent disponibles dans « Exports détaillés ».
+Le bouton principal exporte les colonnes du tableau, le statut partiel, les heures indéterminées, les bornes prudentes annuelle et quotidienne, les fourchettes de jours, les heures de double éblouissement exclues et l’angle utilisé, les motifs et les versions du moteur et de la synthèse. Les données manquantes restent vides dans le CSV. Format : UTF-8 avec BOM, séparateur point-virgule, champs entre guillemets, décimales avec point, noms échappés et préfixes de formule neutralisés. Les fichiers journaliers et horaires existants restent disponibles dans « Exports détaillés ».
 
 ## Validation
 

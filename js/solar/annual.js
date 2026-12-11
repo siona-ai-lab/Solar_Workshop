@@ -5,9 +5,9 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function (Sun, Reflection) {
   'use strict';
   const translate = globalThis.SolarI18n?.t || ((key) => key);
-  const VERSION = 'annual-1.4';
+  const VERSION = 'annual-1.6';
   const STEP_MS = 60000, TOLERANCE_MS = 1000;
-  const state = (value) => ['potential', 'clear'].includes(value.status) ? value.status : 'unknown';
+  const state = (value) => ['potential', 'double', 'clear'].includes(value.status) ? value.status : 'unknown';
   const sample = value => state(value) === 'unknown' ? 'unknown:' + (value.message || '') : value.status;
   const sampleState = value => value.startsWith('unknown:') ? 'unknown' : value;
   function signature(project, year) {
@@ -76,12 +76,15 @@
     const potential = union(pairs.flatMap((p) => p.potential));
     // A confirmed potential reflection takes precedence over another field's uncertainty.
     const unknown = subtract(union(pairs.flatMap((p) => p.unknown)), potential);
-    const hitDaily = daily(potential, days), unknownDaily = daily(unknown, days);
-    const rows = days.map((day, i) => ({ date: day.date, potentialMinutes: hitDaily[i], unknownMinutes: unknownDaily[i] }));
-    const lowerBoundMinutes = duration(potential), unknownMinutes = duration(unknown);
-    return { observerId, potential, unknown, days: rows,
+    // Double glare is excluded from the evaluation. Report only the time when
+    // no other field already reflects outside the 20° cone around the Sun.
+    const double = subtract(union(pairs.flatMap((p) => p.double || [])), potential);
+    const hitDaily = daily(potential, days), unknownDaily = daily(unknown, days), doubleDaily = daily(double, days);
+    const rows = days.map((day, i) => ({ date: day.date, potentialMinutes: hitDaily[i], unknownMinutes: unknownDaily[i], doubleMinutes: doubleDaily[i] }));
+    const lowerBoundMinutes = duration(potential), unknownMinutes = duration(unknown), doubleMinutes = duration(double);
+    return { observerId, potential, unknown, double, days: rows,
       complete: pairs.length > 0 && unknownMinutes === 0,
-      lowerBoundMinutes, unknownMinutes,
+      lowerBoundMinutes, unknownMinutes, doubleMinutes,
       maxDailyMinutes: Math.max(...hitDaily), daysWithPotential: rows.filter((d) => d.potentialMinutes > 0).length,
       // Bins are descriptive DAILY TOTALS, not a Swissolar compliance conclusion.
       dailyBins: [
@@ -116,8 +119,8 @@
       const relief = panel && Reflection.relief(field, project, panel);
       const group = { field, pairs: [] };
       for (const observer of project.observers) {
-        const prepared = error ? { status: 'incomplete', message: error } : {...Reflection.preparePair(field, observer, panel),mask,relief};
-        const item = { fieldId: field.id, observerId: observer.id, prepared, potential: [], unknown: [], diagnostics: [], previous: null, issue: prepared.status && prepared.status !== 'clear' ? prepared.message : null };
+        const prepared = error ? { status: 'incomplete', message: error } : {...Reflection.preparePair(field, observer, panel),mask,relief,doubleGlareDeg:Reflection.doubleGlareDeg(project)};
+        const item = { fieldId: field.id, observerId: observer.id, prepared, potential: [], double: [], unknown: [], diagnostics: [], previous: null, issue: prepared.status && prepared.status !== 'clear' ? prepared.message : null };
         pairs.push(item);
         if (prepared.status) {
           if (state(prepared) === 'unknown') {
@@ -154,6 +157,7 @@
     const outputPairs = pairs.map(({ prepared, previous, ...rest }) => rest);
     const observers = project.observers.map((o) => aggregate(o.id, outputPairs.filter((p) => p.observerId === o.id), days));
     return { version: VERSION, signature: signature(project, year), year, timezone: 'Europe/Zurich', stepMs: STEP_MS,
+      doubleGlareDeg: Reflection.doubleGlareDeg(project),
       ...(project.simulation.buildings ? {buildingMask:true} : {}),
       ...(project.simulation.relief ? {reliefMask:project.reliefData?.edition || 'indisponible', reliefRangeKm:100} : {}),
       boundaryToleranceMs: TOLERANCE_MS, startMs, endMs, samples, refinements,
@@ -176,16 +180,16 @@
     const meta = [result.version, result.year, result.stepMs / 1000];
     let rows;
     if (kind === 'daily') {
-      rows = [['moteur', 'annee', 'pas_secondes', 'observateur_id', 'observateur', 'date_suisse', 'reflexion_potentielle_min', 'indetermine_hors_reflets_min', 'bilan_complet', 'duree_max_prudente_min']];
-      for (const o of result.observers) for (const day of o.days) rows.push([...meta, o.observerId, names.get(o.observerId), day.date, day.potentialMinutes.toFixed(4), day.unknownMinutes.toFixed(4), day.unknownMinutes === 0, (day.potentialMinutes + day.unknownMinutes).toFixed(4)]);
+      rows = [['moteur', 'annee', 'pas_secondes', 'observateur_id', 'observateur', 'date_suisse', 'reflexion_potentielle_min', 'indetermine_hors_reflets_min', 'bilan_complet', 'duree_max_prudente_min', 'double_eblouissement_exclu_min']];
+      for (const o of result.observers) for (const day of o.days) rows.push([...meta, o.observerId, names.get(o.observerId), day.date, day.potentialMinutes.toFixed(4), day.unknownMinutes.toFixed(4), day.unknownMinutes === 0, (day.potentialMinutes + day.unknownMinutes).toFixed(4), day.doubleMinutes.toFixed(4)]);
     } else if (kind === 'summary') {
-      rows = [['moteur', 'annee', 'pas_secondes', 'observateur_id', 'observateur', 'reflexion_potentielle_h', 'indetermine_hors_reflets_h', 'maximum_quotidien_min', 'jours_avec_reflets', 'bilan_complet']];
-      for (const o of result.observers) rows.push([...meta, o.observerId, names.get(o.observerId), (o.lowerBoundMinutes / 60).toFixed(6), (o.unknownMinutes / 60).toFixed(6), o.maxDailyMinutes.toFixed(4), o.daysWithPotential, o.complete]);
+      rows = [['moteur', 'annee', 'pas_secondes', 'observateur_id', 'observateur', 'reflexion_potentielle_h', 'indetermine_hors_reflets_h', 'maximum_quotidien_min', 'jours_avec_reflets', 'bilan_complet', 'double_eblouissement_exclu_h']];
+      for (const o of result.observers) rows.push([...meta, o.observerId, names.get(o.observerId), (o.lowerBoundMinutes / 60).toFixed(6), (o.unknownMinutes / 60).toFixed(6), o.maxDailyMinutes.toFixed(4), o.daysWithPotential, o.complete, (o.doubleMinutes / 60).toFixed(6)]);
     } else if (kind === 'intervals') {
       rows = [['moteur', 'annee', 'pas_secondes', 'portee', 'champ_id', 'champ', 'observateur_id', 'observateur', 'etat', 'debut_utc', 'fin_utc_exclue', 'debut_suisse', 'fin_suisse_exclue', 'duree_min', 'motif']];
       for (const item of [...result.observers, ...result.pairs]) {
-        for (const status of ['potential', 'unknown']) {
-          const spans = status === 'unknown' && item.diagnostics?.length ? item.diagnostics : item[status];
+        for (const status of ['potential', 'double', 'unknown']) {
+          const spans = status === 'unknown' && item.diagnostics?.length ? item.diagnostics : item[status] || [];
           for (const span of spans) rows.push([...meta, item.fieldId ? translate('champ') : 'union',
             item.fieldId || '', fields.get(item.fieldId) || '', item.observerId, names.get(item.observerId),
             status, new Date(span.startMs).toISOString(), new Date(span.endMs).toISOString(),
@@ -194,6 +198,7 @@
         }
       }
     } else throw new Error(translate('Export inconnu.'));
+    rows.forEach((row,i)=>row.push(i ? result.doubleGlareDeg ?? 20 : 'angle_double_eblouissement_deg'));
     if(result.buildingMask) rows.forEach((row,i)=>row.push(i ? true : 'masque_batiments_3d'));
     if(result.reliefMask) rows.forEach((row,i)=>row.push(...(i ? [result.reliefMask,result.reliefRangeKm] : ['edition_relief','horizon_relief_km'])));
     rows[0] = rows[0].map((header) => translate(header));

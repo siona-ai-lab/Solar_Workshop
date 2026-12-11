@@ -119,6 +119,7 @@
       map: { center: { lat: 46.5197, lng: 6.6323 }, zoom: 18, basemap: 'aerial' },
       fields: [],
       observers: [],
+      measurements: [],
       simulation: { instantUTC: now, annualYear: Math.max(1902, new Date(now).getUTCFullYear()) }
     };
   }
@@ -195,6 +196,12 @@
     const legacy = input.version === 1;
     const fields = input.fields.map((field, index) => validateField(legacy
       ? { ...object(field, translate('Le champ')), beamSpreadDeg: 5, geometryConfirmed: false } : field, index));
+    const rawMeasurements = input.measurements === undefined ? [] : input.measurements;
+    if (!Array.isArray(rawMeasurements)) throw new Error(translate('La liste des mesures est invalide.'));
+    const measurements = rawMeasurements.map((segment) => {
+      if (!Array.isArray(segment) || segment.length !== 2) throw new Error(translate('Une mesure doit contenir deux points.'));
+      return segment.map((point) => center(point, translate('Point de mesure')));
+    });
     const rawObservers = legacy ? [] : input.observers;
     if (!Array.isArray(rawObservers) || rawObservers.length > LIMITS.maxObservers) throw new Error(translate('La liste des observateurs doit contenir au maximum 100 points.'));
     const observers = rawObservers.map(validateObserver);
@@ -213,6 +220,9 @@
     const annualYear = legacy || input.simulation.annualYear === undefined ? Math.max(1902, year)
       : number(input.simulation.annualYear, translate('L’année annuelle'), 1902, 2099);
     if (!Number.isInteger(annualYear)) throw new Error(translate('L’année annuelle doit être entière.'));
+    // Absent = Swissolar benchmark (20°). Capped at 20° so the setting can only exclude less.
+    const doubleGlareDeg = input.simulation?.doubleGlareDeg === undefined ? 20
+      : number(input.simulation.doubleGlareDeg, translate('L’angle de double éblouissement'), 0, 20);
     for (let i = 0; i < fields.length; i++) {
       const conflict = Geometry.findOverlap(fields[i], fields.slice(i + 1));
       if (conflict) throw new Error(translate('Intersection interdite entre « ') + fields[i].name + translate(' » et « ') + conflict.name + translate(' ». Les rectangles peuvent se toucher, mais pas se chevaucher.'));
@@ -227,7 +237,8 @@
       map: { center: center(input.map.center, translate('Le centre de la carte')), zoom: zoom, basemap: input.map.basemap },
       fields: fields,
       observers: observers,
-      simulation: { instantUTC: instantUTC, annualYear, ...(input.simulation?.buildings===true ? {buildings:true} : {}), ...(input.simulation?.relief===true ? {relief:true} : {}) }
+      measurements,
+      simulation: { instantUTC: instantUTC, annualYear, ...(doubleGlareDeg !== 20 ? { doubleGlareDeg } : {}), ...(input.simulation?.buildings===true ? {buildings:true} : {}), ...(input.simulation?.relief===true ? {relief:true} : {}) }
     };
   }
 

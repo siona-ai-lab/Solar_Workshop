@@ -281,7 +281,7 @@ test('CSV : colonnes décisionnelles, nombres, inconnus, échappement et formule
     'jours_detectes_plus_60_min', 'duree_detectee_h', 'indicateur', 'bilan_partiel', 'duree_indeterminee_h',
     'motifs', 'moteur', 'synthese', 'duree_max_prudente_h', 'jour_max_prudent_min',
     'jours_moins_30_min_min', 'jours_moins_30_min_max', 'jours_30_a_60_min_min', 'jours_30_a_60_min_max',
-    'jours_plus_60_min_min', 'jours_plus_60_min_max']);
+    'jours_plus_60_min_min', 'jours_plus_60_min_max', 'double_eblouissement_exclu_h', 'angle_double_eblouissement_deg']);
   assert.equal(row.length, headers.length);
   assert.equal(absent.length, headers.length);
   const record = Object.fromEntries(headers.map((header, i) => [header, row[i]]));
@@ -290,6 +290,8 @@ test('CSV : colonnes décisionnelles, nombres, inconnus, échappement et formule
   assert.equal(record.distance_min_m, '100.00');
   assert.equal(record.rapport_max, '0.0500');
   assert.equal(record.duree_detectee_h, '0.500000');
+  assert.equal(record.double_eblouissement_exclu_h, ''); // older result without the field stays empty
+  assert.equal(record.angle_double_eblouissement_deg, '20'); // older result: Swissolar default
   assert.equal(record.duree_indeterminee_h, '0.250000');
   assert.equal(record.jours_detectes_30_a_60_min_inclus, '1');
   assert.equal(record.indicateur, 'Non critique');
@@ -303,4 +305,23 @@ test('CSV : colonnes décisionnelles, nombres, inconnus, échappement et formule
     'jours_detectes_plus_60_min', 'duree_detectee_h', 'duree_indeterminee_h']) {
     assert.equal(absent[headers.indexOf(column)], '');
   }
+});
+
+test('double éblouissement : affiché à part, sans effet sur l’indicateur de risque', () => {
+  const base = annualObserver(Array(365).fill(5));
+  const withDouble = { ...base, doubleMinutes: 90 * 60 };
+  const a = Assessment.timing(base), b = Assessment.timing(withDouble);
+  assert.equal(a.doubleHours, null);
+  assert.equal(b.doubleHours, 90);
+  assert.equal(b.hours, a.hours);
+  assert.deepEqual(Assessment.risk(b), Assessment.risk(a));
+  assert.equal(Assessment.risk(b).level, 'moderate'); // 30.4 h of simple glare; the 90 h of double glare do not count
+});
+
+test('le tableau reprend l’angle de double éblouissement du calcul', () => {
+  const S = require('../js/solar/assessment');
+  const summary = { version:S.VERSION, year:2026, engine:'annual-1.6', doubleGlareDeg:17, rows:[] };
+  const header = S.csv(summary).replace(/^﻿/, '').split('\r\n')[0];
+  assert.match(header, /"angle_double_eblouissement_deg"/);
+  assert.equal(S.summarize({ observers:[], fields:[] }, { year:2026, version:'annual-1.6', pairs:[], observers:[], doubleGlareDeg:17 }).doubleGlareDeg, 17);
 });

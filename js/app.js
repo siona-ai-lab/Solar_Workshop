@@ -80,6 +80,11 @@
   }
 
   const editor = new SolarMapEditor('map', {
+    onMeasureMode: (active) => {
+      $('measure-distance').setAttribute('aria-pressed', String(active));
+      if (!active) setStatus($('map-status'), () => translate('Cliquez sur une mesure pour la sélectionner.'));
+    },
+    onMeasure: (points) => change((next) => next.measurements.push(points), undefined, null, false),
     onCreate: (geometry) => addField(geometry),
     onCreateObserver: (position) => addObserver(position),
     onSelectObserver: (id) => { selectedObserverId = id; render(); },
@@ -117,7 +122,7 @@
   function snapshot() { return { project: Model.cloneProject(project), selectedId, selectedObserverId }; }
   function selectedField() { return project.fields.find((field) => field.id === selectedId); }
 
-  function change(mutator, nextSelection, group = null) {
+  function change(mutator, nextSelection, group = null, affectsCalculation = true) {
     lastChangeError = '';
     const before = snapshot();
     const draft = Model.cloneProject(project);
@@ -127,7 +132,7 @@
       const validated = Model.validateProject(draft);
       if (JSON.stringify(validated) === JSON.stringify(project)) return true;
       project = Model.touch(validated);
-      invalidateResults();
+      if (affectsCalculation) invalidateResults();
       if (!group || editGroup !== group) undoStack.push(before);
       editGroup = group;
       if (undoStack.length > 80) undoStack.shift();
@@ -247,6 +252,7 @@
       $('duplicate-field').disabled = project.fields.length >= Model.LIMITS.maxFields;
     }
     updateBasemaps();
+    editor.renderMeasurements(project.measurements);
     editor.render(project.fields, selectedId);
     renderObservers(preserveInput);
     renderSurface(field);
@@ -306,6 +312,11 @@
   $('project-name').addEventListener('input', applyProjectName);
   $('project-name').addEventListener('change', applyProjectName);
   $('project-name').addEventListener('focusout', () => { editGroup = null; });
+  $('measure-distance').addEventListener('click', () => {
+    if (editor.measuring) editor.cancelDraw();
+    else editor.startMeasurement();
+    $('map').focus({ preventScroll: true });
+  });
   $('draw-field').addEventListener('click', () => {
     if (editor.drawing) editor.cancelDraw();
     else { editor.startDraw(); $('map').scrollIntoView({ block: 'nearest' }); }
@@ -375,6 +386,13 @@
       $('search-results').hidden = true;
     }
     if (event.target.closest('input, textarea, [contenteditable="true"]') || document.querySelector('dialog[open]')) return;
+    if (event.target === $('map') && ['Delete', 'Backspace'].includes(event.key) && editor.selectedMeasurement !== null) {
+      event.preventDefault();
+      const index = editor.selectedMeasurement;
+      editor.selectMeasurement(null);
+      change((next) => next.measurements.splice(index, 1), undefined, null, false);
+      return;
+    }
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') {
       event.preventDefault();
       if (event.shiftKey) travel(redoStack, undoStack); else travel(undoStack, redoStack);
@@ -412,7 +430,7 @@
   }
 
   $('new-project').addEventListener('click', async () => {
-    if ((project.fields.length || project.observers.length || storageBlocked) && !await confirmReplacement(translate('Créer un nouveau projet ?'), translate('Le projet affiché sera remplacé. Exportez-le d’abord pour le conserver dans un fichier. La commande Annuler permet de revenir au projet précédent pendant cette session.'))) return;
+    if ((project.fields.length || project.observers.length || project.measurements.length || storageBlocked) && !await confirmReplacement(translate('Créer un nouveau projet ?'), translate('Le projet affiché sera remplacé. Exportez-le d’abord pour le conserver dans un fichier. La commande Annuler permet de revenir au projet précédent pendant cette session.'))) return;
     storageBlocked = false;
     replaceProject(Model.createProject());
     notify(translate('Nouveau projet créé.'));
@@ -454,7 +472,7 @@
     try {
       if (file.size > Model.LIMITS.maxFileBytes) throw new Error(translate('Le fichier dépasse la taille maximale de 5 Mo.'));
       const next = Model.parse(await file.text());
-      if ((project.fields.length || project.observers.length) && !await confirmReplacement(translate('Ouvrir « ') + next.name + translate(' » ?'), translate('Nombre de champs dans ce projet : ') + next.fields.length + translate('. Ce projet remplacera le projet affiché. Vous pourrez annuler cette action pendant cette session.'))) return;
+      if ((project.fields.length || project.observers.length || project.measurements.length) && !await confirmReplacement(translate('Ouvrir « ') + next.name + translate(' » ?'), translate('Nombre de champs dans ce projet : ') + next.fields.length + translate('. Ce projet remplacera le projet affiché. Vous pourrez annuler cette action pendant cette session.'))) return;
       replaceProject(next);
       notify(translate('Projet ouvert. Nombre de champs : ') + next.fields.length + '.');
     } catch (error) { notify(translate('Import impossible : ') + translate(error.message) + translate(' Le projet actuel est conservé.'), 'error'); }
@@ -664,13 +682,15 @@
     }
     $('calculation-results').hidden = false;
     const hits = lastResult.rows.filter((r) => r.status === 'potential').length;
-    const unresolved = lastResult.rows.filter((r) => !['potential', 'clear'].includes(r.status)).length;
+    const doubles = lastResult.rows.filter((r) => r.status === 'double').length;
+    const unresolved = lastResult.rows.filter((r) => !['potential', 'double', 'clear'].includes(r.status)).length;
     const stamp = new Intl.DateTimeFormat(globalThis.SolarI18n?.language === 'en' ? 'en-CH' : 'fr-CH',
       { timeZone: 'Europe/Zurich', dateStyle: 'medium', timeStyle: 'long' }).format(new Date(lastResult.instantUTC));
     const completeness = lastResult.complete ? translate('Tous les couples ont été calculés.') :
       translate('Calcul incomplet : ') + (unresolved ? translate('Couples à vérifier : ') + unresolved + '.' : translate('ajoutez un point d’observation.'));
     $('calculation-status').textContent = translate('Calcul du ') + stamp + ' · ' +
-      translate('Couples champ–observateur avec réflexion potentielle : ') + hits + '. ' + completeness;
+      translate('Couples champ–observateur avec réflexion potentielle : ') + hits + '. ' +
+      (doubles ? translate('Couples en double éblouissement, exclus de l’évaluation : ') + doubles + '. ' : '') + completeness;
     $('sun-summary').replaceChildren(...lastResult.fields.map((data) => {
       const card = document.createElement('p');
       const field = project.fields.find((f) => f.id === data.id);
@@ -758,6 +778,9 @@
     getBuildings: buildingUI.data,
     getRelief: reliefUI.data,
     setYear: (year) => change((next) => { next.simulation.annualYear = year; }),
+    setDoubleGlare: (deg) => change((next) => {
+      if (deg === 20) delete next.simulation.doubleGlareDeg; else next.simulation.doubleGlareDeg = deg;
+    }),
     validateInputs: () => ($('field-form').hidden || $('field-form').reportValidity()) && ($('observer-form').hidden || $('observer-form').reportValidity())
   });
   terrain = SolarTerrain.createController({ lookup: SolarTerrain.createService(), getProject: () => project,

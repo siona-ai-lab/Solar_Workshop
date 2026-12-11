@@ -1,4 +1,4 @@
-# Réflexion instantanée — moteur instant-1.3
+# Réflexion instantanée — moteur instant-1.5
 
 Livraison du 13 octobre 2026 : surfaces planes continues, observateurs fixes, position du Soleil et détection à un instant choisi. Calcul local et déterministe, sans requête réseau ni bibliothèque solaire externe. Aucun code SPA ou Blendtool copié.
 
@@ -39,6 +39,7 @@ Le résultat vaut pour un horizon horizontal sans réfraction atmosphérique. Un
 Chaque résultat contient instant UTC, version moteur, signature des entrées et une ligne par couple champ–observateur :
 
 - `potential` : réflexion géométriquement possible ;
+- `double` : réflexion possible, mais l’observateur voit le centre du champ à moins de l’angle de double éblouissement du Soleil direct (`simulation.doubleGlareDeg`, 20° par défaut selon Swissolar, réglable de 0 à 20° ; 0° n’exclut rien). Elle est exclue de l’évaluation, comme dans Blendtool. Sans masque, le test ignore si le Soleil lui-même est caché à l’observateur. Avec les masques activés, l’exclusion est annulée quand un bâtiment ou le relief cache tout le disque solaire à l’œil de l’observateur : la réflexion garde alors son état masqué (`potential` ou `indeterminate`). La preuve exige qu’un même triangle de bâtiment couvre les quatre directions qui encadrent le disque, ou que le relief coupe toute la section du faisceau (sol exclu à moins de 3 m de l’œil). Sans preuve, le Soleil est supposé visible, comme sans masque : la règle ne peut que rendre du temps à l’évaluation, jamais en retirer. Le bâtiment porteur exclu et les bâtiments non chargés autour de l’observateur ne comptent pas. Un masque qui prouve le trajet bloqué donne `clear` ;
 - `clear` : pas de réflexion à cet instant sous les hypothèses affichées, avec motif ;
 - `incomplete` : paramètre absent ou géométrie non confirmée/non calculable ;
 - `unsupported` : distance supérieure à 2 km ;

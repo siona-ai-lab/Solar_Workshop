@@ -7,7 +7,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function (Reflection) {
   'use strict';
   const translate = globalThis.SolarI18n?.t || ((key) => key);
-  const VERSION = 'decision-1.2';
+  const VERSION = 'decision-1.4';
   const REFERENCES = Object.freeze({ surfaceM2: 10, distanceM: 100, ratio: 1 / 8, angleDeg: 6.5,
     annualLowHours: 20, annualMaxHours: 60, mediumMaxDays: 60, longMaxDays: 20, maxDailyMinutes: 120 });
   const finite = (n) => typeof n === 'number' && Number.isFinite(n);
@@ -51,7 +51,7 @@
     const valid = o && Array.isArray(o.days) && o.days.length > 0 && nonnegative(o.lowerBoundMinutes) && nonnegative(o.unknownMinutes) &&
       o.days.every((d) => nonnegative(d.potentialMinutes) && nonnegative(d.unknownMinutes));
     if (!valid) return { valid: false, complete: false, hours: null, unknownHours: null, upperHours: null,
-      counts: [null, null, null], countRanges: [null, null, null], maxDailyMinutes: null, upperDailyMinutes: null };
+      counts: [null, null, null], countRanges: [null, null, null], maxDailyMinutes: null, upperDailyMinutes: null, doubleHours: null };
     const counts = [0, 0, 0];
     const countRanges = Array.from({ length: 3 }, () => ({ min: 0, max: 0 }));
     let maxDailyMinutes = 0, upperDailyMinutes = 0, dailyUnknown = 0, dailyDetected = 0;
@@ -79,7 +79,9 @@
     return { valid: true, complete, bounded, counts, countRanges, guaranteedMediumDays: countRanges[1].min,
       hours: o.lowerBoundMinutes / 60, unknownHours: o.unknownMinutes / 60,
       upperHours: bounded ? (o.lowerBoundMinutes + o.unknownMinutes) / 60 : null,
-      maxDailyMinutes, upperDailyMinutes: bounded ? upperDailyMinutes : null };
+      maxDailyMinutes, upperDailyMinutes: bounded ? upperDailyMinutes : null,
+      // Shown for transparency only: double glare never enters the risk indicator.
+      doubleHours: nonnegative(o.doubleMinutes) ? o.doubleMinutes / 60 : null };
   }
   function risk(time, geometryComplete = true) {
     if (!time.valid) return { level: 'indeterminate', label: translate('À compléter'), reasons: [translate('Durées annuelles indisponibles.')] };
@@ -109,7 +111,7 @@
       : 'Les repères du classement non critique sont respectés même dans le scénario prudent.')] };
   }
   function summarize(project, result) {
-    return { version: VERSION, year: result.year, engine: result.version, buildingMask:result.buildingMask,reliefMask:result.reliefMask,reliefRangeKm:result.reliefRangeKm,
+    return { version: VERSION, year: result.year, engine: result.version, doubleGlareDeg: result.doubleGlareDeg ?? 20, buildingMask:result.buildingMask,reliefMask:result.reliefMask,reliefRangeKm:result.reliefRangeKm,
       rows: project.observers.map((observer) => {
         const shape = geometry(project.fields, observer);
         const pairs = result.pairs.filter((p) => p.observerId === observer.id);
@@ -134,12 +136,13 @@
       'jours_detectes_moins_30_min', 'jours_detectes_30_a_60_min_inclus', 'jours_detectes_plus_60_min', 'duree_detectee_h',
       'indicateur', 'bilan_partiel', 'duree_indeterminee_h', 'motifs', 'moteur', 'synthese', 'duree_max_prudente_h', 'jour_max_prudent_min',
       'jours_moins_30_min_min', 'jours_moins_30_min_max', 'jours_30_a_60_min_min', 'jours_30_a_60_min_max',
-      'jours_plus_60_min_min', 'jours_plus_60_min_max']];
+      'jours_plus_60_min_min', 'jours_plus_60_min_max', 'double_eblouissement_exclu_h', 'angle_double_eblouissement_deg']];
     for (const row of summary.rows) rows.push([summary.year, row.observerId, row.name,
       numeric(row.geometry.surfaceM2, 2), numeric(row.geometry.distanceM, 2), numeric(row.geometry.ratio, 4), numeric(row.geometry.angleDeg, 2),
       ...row.timing.counts, numeric(row.timing.hours, 6), row.risk.label, row.partial, numeric(row.timing.unknownHours, 6),
       [...row.risk.reasons, ...row.issues].join(' '), summary.engine, summary.version, numeric(row.timing.upperHours, 6), numeric(row.timing.upperDailyMinutes, 4),
-      ...row.timing.countRanges.flatMap(range => row.timing.bounded && range ? [range.min, range.max] : ['', ''])]);
+      ...row.timing.countRanges.flatMap(range => row.timing.bounded && range ? [range.min, range.max] : ['', '']),
+      numeric(row.timing.doubleHours, 6), summary.doubleGlareDeg]);
     if(summary.buildingMask) rows.forEach((row,i)=>row.push(i ? true : 'masque_batiments_3d'));
     if(summary.reliefMask) rows.forEach((row,i)=>row.push(...(i ? [summary.reliefMask,summary.reliefRangeKm] : ['edition_relief','horizon_relief_km'])));
     rows[0] = rows[0].map((header) => translate(header));

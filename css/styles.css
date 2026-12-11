@@ -329,6 +329,7 @@ fieldset > label + .form-grid, .position-details[open] > label, .beam-label, .ch
 .reflection-table thead th { background: #1d3347; font-size: 12px; }
 .reflection-table td:last-child { white-space: nowrap; }
 .result-potential { background: #3c2b22; }
+.result-double { background: #2f2a1c; }
 .result-incomplete, .result-indeterminate, .result-unsupported { background: #302c21; }
 .annual-progress-wrap { display: flex; align-items: center; gap: 12px; max-width: 560px; margin: 16px 0; font-size: 13px; }
 .annual-progress-wrap progress { width: 100%; height: 12px; }
@@ -450,3 +451,10 @@ dialog p, .help-commands dd { color: var(--muted); }
   .map-toolbar .search-form { flex: 1 0 100%; }
   .north-indicator, .draw-instruction { top: 103px; }
 }
+
+.measure-distance { position: absolute; bottom: 76px; right: 55px; z-index: 450; padding: 6px 10px; background: var(--panel); color: var(--text); }
+.measure-distance[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); }
+#map.map-measuring, #map.map-measuring .leaflet-map-pane { cursor: crosshair; }
+#map.map-measuring .leaflet-map-pane .leaflet-interactive { pointer-events: none; }
+.measure-label span { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; padding: 1px 5px; border: 1px solid #155e75; border-radius: 4px; background: white; color: #134858; font: 600 12px/1.4 sans-serif; }
+.measure-label.selected span { background: #155e75; color: white; }

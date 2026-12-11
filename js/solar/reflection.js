@@ -6,7 +6,7 @@
   else root.SolarReflection = factory(root.SolarGeometry, root.SolarSun, root.SolarBuildingMask, root.SolarRelief);
 })(typeof globalThis !== 'undefined' ? globalThis : this, function (Geometry, Sun, Mask, Relief) {
   'use strict';
-  const VERSION = 'instant-1.3';
+  const VERSION = 'instant-1.5';
   const D = Math.PI / 180;
   const dot = (a, b) => a.reduce((sum, x, i) => sum + x * b[i], 0);
   const add = (a, b) => a.map((v, i) => v + b[i]);
@@ -180,10 +180,30 @@
     }
     return { status: hit ? 'potential' : 'clear', message: hit ? 'Réflexion potentielle' : 'Hors du faisceau modélisé', separationDeg, halfAngleDeg, reflected, target, point: closest.point };
   }
-  function evaluatePair(prepared,sun,fast=false) {
-    const result=unmaskedPair(prepared,sun,fast);
-    if(result.status!=='potential'||(!prepared.mask&&!prepared.relief))return result;
-    return Mask.filter(prepared,sun,{reflect,angle,closest:closestDirection},Relief) || result;
+  // Double glare (Swissolar 20°, adjustable from 0 to 20° per project): the
+  // observer sees the field centre within this angle of the direct Sun.
+  // 0° disables the exclusion. Without masks, this is Blendtool's rule.
+  // With masks, the exclusion is dropped only when buildings or relief are
+  // proven to hide the whole solar disk from the observer's eye.
+  const DOUBLE_GLARE_DEG = 20;
+  function doubleGlareDeg(project) { return project?.simulation?.doubleGlareDeg ?? DOUBLE_GLARE_DEG; }
+  function doubleGlare(target, sun, limitDeg) {
+    return limitDeg > 0 && dot(scale(target, -1 / norm(target)), sun.vector) > Math.cos(limitDeg * D);
+  }
+  function evaluatePair(prepared, sun, fast = false) {
+    const result = unmaskedPair(prepared, sun, fast);
+    if (result.status !== 'potential') return result;
+    const masked = prepared.mask || prepared.relief
+      ? Mask.filter(prepared, sun, { reflect, angle, closest: closestDirection }, Relief) || result : result;
+    // A proven mask wins. A double glare is excluded unless the direct Sun is
+    // proven hidden from the observer: then the reflection is the only glare.
+    if (masked.status === 'clear' || !doubleGlare(prepared.target, sun, prepared.doubleGlareDeg ?? DOUBLE_GLARE_DEG)) return masked;
+    if ((prepared.mask || prepared.relief) && Mask.hidesSun(prepared, sun, Relief)) {
+      return masked.status === 'potential'
+        ? { ...masked, message: 'Réflexion potentielle ; Soleil direct masqué pour l’observateur, double éblouissement non retenu.' }
+        : masked;
+    }
+    return { ...result, status: 'double', message: 'Double éblouissement : reflet trop proche du Soleil direct, exclu de l’évaluation.' };
   }
   function buildings(field,project) {
     return project.simulation.buildings ? Mask.prepare(field,project.buildingData?.[field.id] || {complete:false,buildings:[]},local) : null;
@@ -196,6 +216,7 @@
     return JSON.stringify({ engine: VERSION, instant: project.simulation.instantUTC,
       ...(project.simulation.buildings ? {buildings:project.fields.map(f=>[f.id,f.hostBuilding??null])} : {}),
       ...(project.simulation.relief ? {relief:true} : {}),
+      ...(doubleGlareDeg(project) !== DOUBLE_GLARE_DEG ? {doubleGlareDeg:doubleGlareDeg(project)} : {}),
       fields: project.fields.map(({ id, center, widthM, lengthM, azimuthDeg, inclinationDeg, heightM, terrainAltitudeM, beamSpreadDeg, geometryConfirmed }) => ({ id, center, widthM, lengthM, azimuthDeg, inclinationDeg, heightM, terrainAltitudeM, beamSpreadDeg, geometryConfirmed })),
       observers: project.observers.map(({ id, center, heightM, terrainAltitudeM }) => ({ id, center, heightM, terrainAltitudeM })) });
   }
@@ -209,12 +230,12 @@
       const mask=panel && buildings(field,project);
       const terrain = panel && relief(field, project, panel);
       for (const observer of project.observers) {
-        const result = error ? { status: 'incomplete', message: error } : evaluatePair({...preparePair(field,observer,panel),mask,relief:terrain},sun);
+        const result = error ? { status: 'incomplete', message: error } : evaluatePair({...preparePair(field,observer,panel),mask,relief:terrain,doubleGlareDeg:doubleGlareDeg(project)},sun);
         rows.push({ fieldId: field.id, observerId: observer.id, ...result });
       }
     }
-    return { version: VERSION, signature: signature(project), instantUTC: project.simulation.instantUTC, fields, rows,
-      complete: project.fields.length > 0 && project.observers.length > 0 && rows.every((r) => ['potential', 'clear'].includes(r.status)) };
+    return { version: VERSION, signature: signature(project), instantUTC: project.simulation.instantUTC, doubleGlareDeg: doubleGlareDeg(project), fields, rows,
+      complete: project.fields.length > 0 && project.observers.length > 0 && rows.every((r) => ['potential', 'double', 'clear'].includes(r.status)) };
   }
-  return Object.freeze({ VERSION, buildings, relief, surface, reflect, closestDirection, local, pair, preparePair, evaluatePair, calculate, signature });
+  return Object.freeze({ VERSION, DOUBLE_GLARE_DEG, doubleGlareDeg, buildings, relief, surface, reflect, closestDirection, local, pair, preparePair, evaluatePair, calculate, signature });
 });

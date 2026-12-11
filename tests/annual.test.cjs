@@ -172,14 +172,18 @@ test('CSV : totaux, jours, périodes par champ et fusion, heures UTC et locales,
   p.observers.push({...p.observers[0], id:'incomplet', heightM:null});
   const r=finish(A.run(p));
   assert.equal(r.observers[0].unknownMinutes,0);
-  assert.ok(r.observers[0].lowerBoundMinutes>0);
+  // Grazing sunset light seen within 20° of the Sun: double glare, excluded from the evaluation.
+  assert.ok(r.observers[0].doubleMinutes>0);
+  assert.equal(r.observers[0].lowerBoundMinutes,0);
+  near(r.observers[0].days.reduce((t,d)=>t+d.doubleMinutes,0), r.observers[0].doubleMinutes, 1e-6);
   r.names.observers[0].name='=FORMULE;"essai"\nseconde ligne';
   for(const kind of ['summary','daily','intervals']) {
     const csv=A.csv(r,kind); assert.ok(csv.startsWith('\uFEFF')); assert.ok(csv.includes("'=FORMULE;"));
     assert.ok(csv.includes('""essai""')); assert.ok(csv.includes(A.VERSION)); assert.ok(csv.includes('2026'));
   }
   const csv=A.csv(r,'intervals'); assert.ok(csv.includes('"union"')); assert.ok(csv.includes('"champ"'));
-  assert.ok(csv.includes('"unknown"')); assert.match(csv,/\+0[12]:00/); assert.match(csv,/\.\d{3}Z/);
+  assert.ok(csv.includes('"unknown"')); assert.ok(csv.includes('"double"'));
+  assert.match(A.csv(r,'daily'),/double_eblouissement_exclu_min/); for (const kind of ['daily','summary','intervals']) assert.match(A.csv(r,kind),/angle_double_eblouissement_deg/); assert.match(A.csv(r,'summary'),/double_eblouissement_exclu_h/); assert.match(csv,/\+0[12]:00/); assert.match(csv,/\.\d{3}Z/);
 });
 
 test('runner : annulation, erreur et messages tardifs ne publient jamais un ancien résultat', () => {
@@ -283,4 +287,13 @@ test('terrain plat couvert, mêmes intervalles en instantané et en annuel', () 
   const masked = finish(A.run(p,2026));
   assert.deepEqual(masked.pairs[0].potential,baseline.pairs[0].potential);
   assert.deepEqual(masked.pairs[0].unknown,[]);
+});
+
+test('double éblouissement : compté une fois, et seulement hors des reflets simples d’un autre champ', () => {
+  const days=A.calendar(2026), m=60000, t=days[10].startMs+12*3600000;
+  const o=A.aggregate('o',[
+    {potential:[{startMs:t,endMs:t+10*m}],double:[],unknown:[]},
+    {potential:[],double:[{startMs:t+5*m,endMs:t+20*m},{startMs:t+15*m,endMs:t+25*m}],unknown:[]}],days);
+  near(o.lowerBoundMinutes,10); near(o.doubleMinutes,15); near(o.days[10].doubleMinutes,15);
+  assert.equal(o.complete,true);
 });

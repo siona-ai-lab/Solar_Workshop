@@ -211,5 +211,20 @@
     }
     return {status:'indeterminate',message:'Masque partiel : aucun trajet libre confirmé.'};
   }
-  return {prepare,filter,position};
+  // Double éblouissement : le Soleil direct est-il prouvé caché à l'œil de
+  // l'observateur ? Un seul triangle doit couvrir les quatre directions de la
+  // pyramide du disque (convexité), ou le relief doit couper toute la section.
+  // Une preuve manquante laisse le Soleil visible, comme sans masque.
+  function hidesSun(prep,sun,terrain){
+    const mask=prep.mask,{target,relief}=prep,radius=sun.radiusDeg*Math.PI/180;
+    const s=sun.vector,u=unit(cross(s,Math.abs(s[2])<0.9?[0,0,1]:[1,0,0])),v=cross(s,u),k=Math.tan(radius);
+    const dirs=[[-1,-1],[-1,1],[1,-1],[1,1]].map(([i,j])=>add(add(s,u,k*i),v,k*j));
+    for(const group of mask?.groups||[]){
+      if(!rayBox(target,s,group,Infinity))continue;
+      if(group.tris.some(tri=>dirs.every(d=>intersectsRay(target,d,tri,Infinity,()=>true))))return 'buildings';
+    }
+    if(relief && terrain.blocksSun(relief,[[target]],dirs))return 'relief';
+    return null;
+  }
+  return {prepare,filter,position,hidesSun};
 });

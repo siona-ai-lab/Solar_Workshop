@@ -1,4 +1,4 @@
-# Calcul annuel — annual-1.3
+# Calcul annuel — annual-1.6
 
 Livraison du 14 octobre 2026 : simulation annuelle, fusion entre champs, exécution annulable, restitution et exports. HTML/CSS/JS local, sans nouvelle dépendance. Le moteur physique reste celui de `04-calcul-instantane.md` ; aucune équivalence scientifique avec Blendtool n’est revendiquée.
 
@@ -15,14 +15,15 @@ L’aide publique de [Blendtool](https://www.blendtool.ch/#help), consultée le 
 
 ## États et fusion entre champs
 
-Chaque couple champ–observateur conserve deux listes : `potential` (reflets détectés) et `unknown` (périodes non résolues). Les périodes `clear` ne sont pas stockées. Les paramètres manquants, conventions non confirmées, surfaces hors modèle, distances > 2 km et observateurs coplanaires restent explicitement non résolus. Les erreurs statiques rendent conservativement toute l’année indéterminée pour le couple ; on ne déduit pas des périodes nocturnes en l’absence d’une géométrie calculable. En éclairage rasant, le moteur exclut les couples hors du faisceau maximal du disque solaire entier. Pour les autres couples calculables, il teste la portion du disque au-dessus de l’horizon géométrique et devant le panneau, avec la même géométrie que le moteur instantané. Les plages détectées alimentent les durées annuelles ordinaires.
+Chaque couple champ–observateur conserve trois listes : `potential` (reflets détectés), `double` (reflets vus à moins de l’angle de double éblouissement du Soleil direct, 20° par défaut, exclus de l’évaluation) et `unknown` (périodes non résolues). Les transitions entre reflet ordinaire et double éblouissement sont affinées comme les autres. Les périodes `clear` ne sont pas stockées. Les paramètres manquants, conventions non confirmées, surfaces hors modèle, distances > 2 km et observateurs coplanaires restent explicitement non résolus. Les erreurs statiques rendent conservativement toute l’année indéterminée pour le couple ; on ne déduit pas des périodes nocturnes en l’absence d’une géométrie calculable. En éclairage rasant, le moteur exclut les couples hors du faisceau maximal du disque solaire entier. Pour les autres couples calculables, il teste la portion du disque au-dessus de l’horizon géométrique et devant le panneau, avec la même géométrie que le moteur instantané. Les plages détectées alimentent les durées annuelles ordinaires.
 
 Pour chaque observateur :
 
 1. Réunir les intervalles de réflexion de tous les champs, trier, puis fusionner recouvrements et contacts.
 2. Réunir de même les intervalles indéterminés.
 3. Retirer de cette deuxième union les périodes déjà couvertes par une réflexion détectée.
-4. Répartir les unions résultantes entre les jours civils suisses, puis calculer cumuls annuels, maximum quotidien détecté et nombre de jours avec reflets.
+4. Réunir les intervalles de double éblouissement et retirer les périodes déjà couvertes par une réflexion ordinaire d’un autre champ. Le résultat, `doubleMinutes`, est affiché à titre d’information et n’entre ni dans les durées évaluées ni dans l’indicateur.
+5. Répartir les unions résultantes entre les jours civils suisses, puis calculer cumuls annuels, maximum quotidien détecté et nombre de jours avec reflets.
 
 Deux champs produisant chacun un reflet de 10:00 à 10:15 donnent 15 minutes d’exposition, et non 30. Un champ indéterminé n’annule pas une réflexion détectée sur un autre champ ; il empêche en revanche de déclarer exhaustif le reste du bilan.
 
@@ -45,7 +46,7 @@ Depuis la livraison `decision-1.0`, le tableau par observateur présente surface
 
 Les trois classes sont recalculées depuis les durées quotidiennes fusionnées, avant arrondi. Les anciennes quatre classes `dailyBins` restent internes au moteur pour compatibilité et ne servent pas à la nouvelle décision. Les règles, bornes, inconnus et adaptations multi-champs sont décrits dans [le contrat du tableau](06-tableau-decision.md).
 
-L’indicateur est une aide indicative fondée sur les durées, sans conclusion de conformité. Un résultat incomplet ne donne jamais « Non critique » ou « Peu critique » ; un dépassement déjà établi peut rester « Critique ». Le « double éblouissement » (rayon réfléchi proche du Soleil direct) n’est pas filtré. Les résultats peuvent donc différer de tableaux utilisant cette exclusion.
+L’indicateur est une aide indicative fondée sur les durées, sans conclusion de conformité. Un résultat incomplet ne donne jamais « Non critique » ou « Peu critique » ; un dépassement déjà établi peut rester « Critique ». Le double éblouissement est exclu et affiché à part (voir l’étape 4). Avec les masques activés, il n’est pas exclu lorsque le Soleil direct est prouvé caché à l’observateur.
 
 ## Exports et persistance
 
@@ -55,7 +56,7 @@ Trois CSV UTF-8 avec BOM, séparateur `;`, champs entre guillemets et décimales
 - `daily` : tous les jours et tous les observateurs, y compris jours sans reflet détecté et périodes indéterminées ;
 - `intervals` : unions par observateur **et** périodes de chaque couple, distinguées par la colonne `portee` (`union` / `champ`). Les lignes de portées différentes ne doivent pas être additionnées. Débuts/fins UTC et suisses, durée et motifs statiques d’indétermination.
 
-Tous les exports portent la version du moteur et l’année. Le CSV journalier indique aussi le maximum prudent en minutes. Les exports détaillés conservent le pas en secondes ; le tableau porte la version de synthèse `decision-1.2`. L’ancienne API `SolarAnnual.csv(result, "summary")` reste disponible pour compatibilité mais n’est plus appelée par le bouton du tableau. Les noms sont échappés pour préserver CSV et texte. Les résultats restent en mémoire et ne sont pas inclus dans le JSON natif ; le projet conserve l’année choisie via `simulation.annualYear` et doit être recalculé à la réouverture. Un ancien v2 sans cette propriété reçoit par défaut l’année UTC de son instant, ramenée à 1902 si nécessaire.
+Tous les exports portent la version du moteur et l’année. Le CSV journalier indique aussi le maximum prudent et le double éblouissement exclu en minutes ; le CSV par observateur l’indique en heures et le CSV des intervalles le marque par l’état `double`. Les exports détaillés conservent le pas en secondes ; le tableau porte la version de synthèse `decision-1.4`. Chaque export se termine par la colonne `angle_double_eblouissement_deg`, avant les colonnes de masques. L’ancienne API `SolarAnnual.csv(result, "summary")` reste disponible pour compatibilité mais n’est plus appelée par le bouton du tableau. Les noms sont échappés pour préserver CSV et texte. Les résultats restent en mémoire et ne sont pas inclus dans le JSON natif ; le projet conserve l’année choisie via `simulation.annualYear` et doit être recalculé à la réouverture. Un ancien v2 sans cette propriété reçoit par défaut l’année UTC de son instant, ramenée à 1902 si nécessaire.
 
 ## Validation et limites
 
@@ -65,4 +66,4 @@ Le calcul annuel reprend le [masque des bâtiments](08-batiments-3d.md) et le ch
 
 Le [masque du relief](09-masque-relief.md) peut aussi être activé.
 
-Toujours exclus : végétation, météo, intensité lumineuse, propriétés optiques mesurées, trackers, masques de façade, exclusion du Soleil direct et conclusion réglementaire.
+Toujours exclus : végétation, météo, intensité lumineuse, propriétés optiques mesurées, trackers, masques de façade et conclusion réglementaire. Sans masque, le double éblouissement est exclu sans vérifier si le Soleil direct est caché à l’observateur, comme dans Blendtool.

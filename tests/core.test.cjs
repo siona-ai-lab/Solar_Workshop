@@ -193,3 +193,14 @@ test('export trop volumineux rejeté par le même budget après échappement JSO
   assert.ok(new TextEncoder().encode(JSON.stringify(validated, null, 2)).byteLength > Project.LIMITS.maxFileBytes);
   assert.throws(() => Project.serialize(input), /taille maximale de 5 Mo/);
 });
+
+test('les mesures sont conservées en JSON et facultatives dans les projets existants', () => {
+  const project = Project.createProject();
+  delete project.measurements;
+  assert.deepEqual(Project.validateProject(project).measurements, []);
+  const start = project.map.center;
+  project.measurements = [[start, Geometry.offset(start, 42, 0)]];
+  assert.deepEqual(Project.parse(Project.serialize(project)).measurements, project.measurements);
+  project.measurements = [[start]];
+  assert.throws(() => Project.validateProject(project), /deux points/);
+});

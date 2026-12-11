@@ -45,6 +45,10 @@
         .setView(DEFAULT_VIEW.center, DEFAULT_VIEW.zoom);
       L.control.zoom({ position: 'bottomright' }).addTo(this.map);
       L.control.scale({ imperial: false, metric: true, position: 'bottomleft' }).addTo(this.map);
+      this.map.createPane('distanceLines').style.zIndex = 440;
+      this.map.createPane('distanceLabels').style.zIndex = 625;
+      this.measurementLayer = L.layerGroup().addTo(this.map);
+      this.selectedMeasurement = null;
       this.fieldLayer = L.layerGroup().addTo(this.map);
       this.handleLayer = L.layerGroup().addTo(this.map);
       this.draftLayer = L.layerGroup().addTo(this.map);
@@ -114,7 +118,7 @@
         polygon.on('click', (event) => {
           if (event.originalEvent) L.DomEvent.stopPropagation(event.originalEvent);
           if (this.drawing || this.placingObserver) this.handleMapClick(event);
-          else this.emit('onSelect', field.id);
+          else { this.selectMeasurement(null); this.emit('onSelect', field.id); }
         });
         this.polygons.set(field.id, polygon);
         const axis = this.axes(field).length;
@@ -125,7 +129,7 @@
       const selected = this.fields.get(this.selectedId);
       if (selected) {
         this.polygons.get(selected.id).bringToFront();
-        if (!this.drawing) this.createHandles(selected);
+        if (!this.drawing && !this.measuring) this.createHandles(selected);
       }
     }
 
@@ -174,37 +178,103 @@
       if (!this.suppressViewChange) this.emit('onViewChange', this.getView());
     }
 
+    startMeasurement() {
+      this.cancelDraw();
+      this.startTwoPointTool();
+      this.measuring = true;
+      this.map.getContainer().classList.add('map-measuring');
+      this.emit('onMeasureMode', true);
+      this.status(() => translate('Cliquez sur le départ, puis sur l’arrivée. Échap pour annuler.'), 'info');
+    }
+
+    measurementGraphic(points, layer, interactive) {
+      const line = L.polyline(points, { pane: 'distanceLines', color: '#0891b2', weight: 4,
+        interactive, bubblingMouseEvents: false }).addTo(layer);
+      const label = L.marker(points[0], { pane: 'distanceLabels', interactive, keyboard: false,
+        icon: L.divIcon({ className: 'measure-label', html: '<span></span>', iconSize: [0, 0], iconAnchor: [0, 0] })
+      }).addTo(layer);
+      const graphic = { line, label };
+      this.updateMeasurement(graphic, points);
+      return graphic;
+    }
+
+    updateMeasurement({ line, label }, [start, end]) {
+      line.setLatLngs([start, end]);
+      const midpoint = this.map.project(start).add(this.map.project(end)).divideBy(2);
+      label.setLatLng(this.map.unproject(midpoint));
+      label.getElement().firstChild.textContent = Math.round(this.map.distance(start, end)) + ' m';
+    }
+
+    renderMeasurements(segments) {
+      this.measurementLayer.clearLayers();
+      this.measurements = segments.map((points, index) => {
+        const graphic = this.measurementGraphic(points, this.measurementLayer, true);
+        const select = (event) => {
+          if (this.drawing || this.placingObserver) return this.handleMapClick(event);
+          this.selectMeasurement(index);
+          this.map.getContainer().focus({ preventScroll: true });
+          this.status(() => translate('Mesure sélectionnée. Suppr ou ⌫ pour l’effacer.'), 'info');
+        };
+        graphic.line.on('click', select);
+        graphic.label.on('click', select);
+        return graphic;
+      });
+      this.selectMeasurement(this.selectedMeasurement);
+    }
+
+    selectMeasurement(index) {
+      const previous = this.measurements?.[this.selectedMeasurement];
+      previous?.line.setStyle({ weight: 4 });
+      previous?.label.getElement().classList.remove('selected');
+      const selected = this.measurements?.[index];
+      this.selectedMeasurement = selected ? index : null;
+      selected?.line.setStyle({ weight: 7 });
+      selected?.label.getElement().classList.add('selected');
+    }
+
     startDraw() {
+      if (this.measuring) this.cancelDraw();
       this.cancelObserverPlacement();
       if (this.drawing) return;
-      if (this.restoreDoubleClickTimer) {
-        clearTimeout(this.restoreDoubleClickTimer);
-        this.restoreDoubleClickTimer = null;
-        if (this.doubleClickZoomWasEnabled) this.map.doubleClickZoom.enable();
-      }
+      this.startTwoPointTool();
       this.drawing = true;
-      this.firstCorner = null;
-      this.draftLayer.clearLayers();
-      this.removeHandles();
-      this.doubleClickZoomWasEnabled = this.map.doubleClickZoom.enabled();
-      this.map.doubleClickZoom.disable();
       this.map.getContainer().classList.add('map-drawing');
       this.emit('onModeChange', true);
       this.status(() => translate('Cliquez sur le premier coin, puis sur le coin opposé du nouveau champ. Échap pour annuler.'), 'info');
     }
 
+    startTwoPointTool() {
+      this.selectMeasurement(null);
+      if (this.restoreDoubleClickTimer) {
+        clearTimeout(this.restoreDoubleClickTimer);
+        this.restoreDoubleClickTimer = null;
+        if (this.doubleClickZoomWasEnabled) this.map.doubleClickZoom.enable();
+      }
+      this.firstCorner = null;
+      this.draftLayer.clearLayers();
+      this.removeHandles();
+      this.doubleClickZoomWasEnabled = this.map.doubleClickZoom.enabled();
+      this.map.doubleClickZoom.disable();
+    }
+
     cancelDraw() {
       this.cancelObserverPlacement();
       const wasDrawing = this.drawing;
+      const wasMeasuring = this.measuring;
+      this.measuring = false;
+      this.measurePreview = null;
+      this.selectMeasurement(null);
+      this.map.getContainer().classList.remove('map-measuring');
+      if (wasMeasuring) this.emit('onMeasureMode', false);
       this.drawing = false;
       this.firstCorner = null;
       this.draftLayer.clearLayers();
       this.map.getContainer().classList.remove('map-drawing');
       // The second click may also produce a dblclick event; restore zoom only after that event.
-      if (wasDrawing && this.doubleClickZoomWasEnabled) {
+      if ((wasDrawing || wasMeasuring) && this.doubleClickZoomWasEnabled) {
         this.restoreDoubleClickTimer = setTimeout(() => {
           this.restoreDoubleClickTimer = null;
-          if (!this.drawing) this.map.doubleClickZoom.enable();
+          if (!this.drawing && !this.measuring) this.map.doubleClickZoom.enable();
           this.doubleClickZoomWasEnabled = false;
         }, 400);
       }
@@ -215,6 +285,19 @@
     }
 
     handleMapClick(event) {
+      this.selectMeasurement(null);
+      if (this.measuring && event.latlng) {
+        const point = { lat: event.latlng.lat, lng: event.latlng.lng };
+        if (!this.firstCorner) {
+          this.firstCorner = point;
+          this.measurePreview = this.measurementGraphic([point, point], this.draftLayer, false);
+        } else if (this.map.distance(this.firstCorner, point) > 0) {
+          const points = [this.firstCorner, point];
+          this.cancelDraw();
+          this.emit('onMeasure', points);
+        }
+        return;
+      }
       if (this.placingObserver && event.latlng) {
         this.cancelObserverPlacement();
         this.emit('onCreateObserver', { lat: event.latlng.lat, lng: event.latlng.lng });
@@ -257,6 +340,7 @@
     }
 
     updateDraft(point) {
+      if (this.measurePreview) return this.updateMeasurement(this.measurePreview, [this.firstCorner, point]);
       if (!this.drawing || !this.firstCorner) return;
       let geometry;
       try {
@@ -463,7 +547,7 @@
         marker.bindTooltip(label, { direction: 'top', offset: [0, -12] });
         marker.on('click', (event) => {
           if (this.drawing || this.placingObserver) this.handleMapClick(event);
-          else this.emit('onSelectObserver', observer.id);
+          else { this.selectMeasurement(null); this.emit('onSelectObserver', observer.id); }
         });
         marker.on('dragstart', () => this.emit('onPreviewChange'));
         marker.on('dragend', () => {
