@@ -1,8 +1,12 @@
 # Atelier solaire · Siona AI
 
-Prototype autonome en **HTML, CSS et JavaScript**, avec **Leaflet 1.9.4 inclus localement**. Cette version comprend l’éditeur multi-champs, les surfaces réfléchissantes 3D, plusieurs observateurs, un calcul de réflexion à un instant choisi et une étude annuelle des durées par observateur. La photométrie reste à développer.
+**[Essayer l’Atelier solaire en ligne](https://siona-ai.web.app/atelier-solaire/index.html?lang=fr)** · [Open Solar Workshop online](https://siona-ai.web.app/atelier-solaire/index.html?lang=en)
 
-## Lancer le prototype
+La version en ligne ne comprend pas les masques des bâtiments 3D et du relief, qui demandent des données préparées localement (voir plus bas). Tout le reste y est identique.
+
+Version bêta autonome en **HTML, CSS et JavaScript**, avec **Leaflet 1.9.4 inclus localement**. Cette version comprend l’éditeur multi-champs, les surfaces réfléchissantes 3D, plusieurs observateurs, un calcul de réflexion à un instant choisi et une étude annuelle des durées par observateur. La photométrie reste à développer.
+
+## Lancer l’Atelier en local
 
 Depuis la racine du dépôt, lancer le serveur local avec Python 3.
 
