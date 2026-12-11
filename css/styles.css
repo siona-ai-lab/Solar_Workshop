@@ -458,3 +458,14 @@ dialog p, .help-commands dd { color: var(--muted); }
 #map.map-measuring .leaflet-map-pane .leaflet-interactive { pointer-events: none; }
 .measure-label span { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; padding: 1px 5px; border: 1px solid #155e75; border-radius: 4px; background: white; color: #134858; font: 600 12px/1.4 sans-serif; }
 .measure-label.selected span { background: #155e75; color: white; }
+
+.reflection-zones { position: absolute; bottom: 112px; right: 55px; z-index: 450; padding: 6px 10px; background: var(--panel); color: var(--text); }
+.reflection-zones[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); }
+.zones-panel { position: absolute; bottom: 150px; right: 55px; z-index: 450; width: 230px; padding: 8px 10px; border-radius: 6px; background: white; color: #223a42; font-size: 13px; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+.zones-panel label { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.zones-panel input { width: 70px; min-height: 28px; padding: 2px 6px; border: 1px solid #9fb3b8; border-radius: 4px; background: white; color: #223a42; }
+.zones-panel p { margin: 6px 0 0; }
+.zones-swatch { display: inline-block; width: 12px; height: 12px; margin: 0 4px -2px 0; border: 1px solid rgba(0,0,0,.3); }
+.zones-possible { background: rgba(234,120,30,.75); }
+.zones-clear { background: rgba(60,160,80,.45); margin-left: 8px; }
+.zones-overlay { image-rendering: pixelated; pointer-events: none; }

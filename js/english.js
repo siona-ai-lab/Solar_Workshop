@@ -569,5 +569,14 @@ globalThis.SolarEnglish = Object.freeze({
   "° (repère Swissolar).": "° (Swissolar benchmark).",
   "°, plus prudent que le repère Swissolar de 20° : moins de temps est exclu.": "°, more cautious than the 20° Swissolar benchmark: less time is excluded.",
   "°, aucun reflet n’est exclu.": "°, no reflection is excluded.",
+  "Zones de reflets": "Reflection zones",
+  "Hauteur des yeux [m]": "Eye height [m]",
+  "Reflet possible": "Reflection possible",
+  "Aucun reflet": "No reflection",
+  "Calcul des zones…": "Computing zones…",
+  "Complétez au moins un champ (inclinaison, hauteur, altitude) pour afficher les zones.": "Complete at least one field (tilt, height, elevation) to show the zones.",
+  "Repérage pour l’année ": "Screening for ",
+  " : tous les champs, sol plat, sans masques ni durées. Les cases orange sont à vérifier avec des observateurs.": ": all fields, flat ground, no masks or durations. Check orange cells with observers.",
+  "Champs incomplets ignorés : ": "Incomplete fields ignored: ",
   "Réflexion potentielle ; Soleil direct masqué pour l’observateur, double éblouissement non retenu.": "Potential reflection; the direct Sun is hidden from the observer, so double glare does not apply."
 });

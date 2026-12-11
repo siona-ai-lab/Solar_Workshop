@@ -118,6 +118,7 @@
 
   const reliefUI = SolarReliefUI(change, invalidateResults);
   const buildingUI=SolarBuildingUI(editor,change,invalidateResults);
+  const zonesUI = globalThis.SolarZonesUI?.(editor);
 
   function snapshot() { return { project: Model.cloneProject(project), selectedId, selectedObserverId }; }
   function selectedField() { return project.fields.find((field) => field.id === selectedId); }
@@ -258,6 +259,7 @@
     renderSurface(field);
     renderSimulation();
     annualUI?.sync(project);
+    zonesUI?.sync(project);
     renderResults();
     terrain?.sync();
     buildingUI.sync(project,selectedId);
@@ -790,6 +792,7 @@
   window.addEventListener('solar-languagechange', () => {
     buildingUI.sync(project,selectedId);
     reliefUI.sync(project);
+    zonesUI?.sync(project, true);
     // All study inputs, the map position, the undo stack and both results stay in memory.
     renderList();
     editor.render(project.fields, selectedId);

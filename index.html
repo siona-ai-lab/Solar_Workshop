@@ -20,8 +20,10 @@
   <script defer src="js/building-ui.js?v=decision-1.4"></script>
   <script defer src="js/solar/relief.js?v=decision-1.4"></script>
   <script defer src="js/relief-ui.js?v=decision-1.4"></script>
+  <script defer src="js/zones-ui.js?v=decision-1.4"></script>
   <script defer src="js/solar/sun.js?v=decision-1.4"></script>
   <script defer src="js/solar/reflection.js?v=decision-1.4"></script>
+  <script defer src="js/solar/zones.js?v=decision-1.4"></script>
   <script defer src="js/solar/assessment.js?v=decision-1.4"></script>
   <script defer src="js/solar/annual.js?v=decision-1.4"></script>
   <script defer src="js/solar/annual-runner.js?v=decision-1.4"></script>
@@ -75,6 +77,12 @@
       <div id="map" tabindex="0" aria-label="Carte interactive. Dessinez deux coins opposés ou ajoutez un champ au centre, puis modifiez ses valeurs dans le panneau."></div>
       <div id="draw-instruction" class="draw-instruction" hidden><span>Cliquez sur deux coins opposés du rectangle.</span><button id="cancel-draw" class="text-button">Annuler <kbd>Échap</kbd></button></div>
       <button type="button" id="measure-distance" class="button measure-distance" aria-pressed="false">Mesurer une distance</button>
+      <button type="button" id="reflection-zones" class="button reflection-zones" aria-pressed="false" aria-controls="zones-panel">Zones de reflets</button>
+      <div id="zones-panel" class="zones-panel" hidden>
+        <label>Hauteur des yeux [m]<input id="zones-height" type="number" min="0" max="100" step="0.1" value="1.5" required></label>
+        <p class="zones-legend"><span class="zones-swatch zones-possible"></span>Reflet possible <span class="zones-swatch zones-clear"></span>Aucun reflet</p>
+        <p id="zones-status" role="status"></p>
+      </div>
       <div class="map-bottom-toolbar"><div class="basemap-switch" role="group" aria-label="Fond de carte"><button data-basemap="aerial" aria-pressed="true">Photo aérienne</button><button data-basemap="map" aria-pressed="false">Carte</button><button data-basemap="blank" aria-pressed="false">Sans fond</button></div><button id="fit-fields" class="button map-fit" title="Voir tous les champs">⌖ <span>Tout voir</span></button></div>
       <div class="north-indicator" aria-hidden="true">N<span>↑</span></div>
     </section>
