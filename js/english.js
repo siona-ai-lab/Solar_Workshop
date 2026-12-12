@@ -576,7 +576,9 @@ globalThis.SolarEnglish = Object.freeze({
   "Calcul des zones…": "Computing zones…",
   "Complétez au moins un champ (inclinaison, hauteur, altitude) pour afficher les zones.": "Complete at least one field (tilt, height, elevation) to show the zones.",
   "Repérage pour l’année ": "Screening for ",
-  " : tous les champs, sol plat, sans masques ni durées. Les cases orange sont à vérifier avec des observateurs.": ": all fields, flat ground, no masks or durations. Check orange cells with observers.",
+  " : tous les champs, case entière sur le terrain du relief, sans masques ni durées. Les cases orange sont à vérifier avec des observateurs.": ": all fields, whole cells on the terrain model, no masks or durations. Check orange cells with observers.",
+  " : tous les champs, case entière, sol plat à l’altitude de chaque champ, sans masques ni durées. Les cases orange sont à vérifier avec des observateurs.": ": all fields, whole cells, flat ground at each field's elevation, no masks or durations. Check orange cells with observers.",
+  "Relief manquant, sol plat supposé pour certaines cases : ": "Terrain missing, flat ground assumed for some cells: ",
   "Champs incomplets ignorés : ": "Incomplete fields ignored: ",
   "Double éblouissement possible : visibilité du Soleil depuis l’observateur non établie.": "Possible double glare: whether the observer can see the direct Sun is not established.",
   "Réflexion potentielle ; Soleil direct masqué pour l’observateur, double éblouissement non retenu.": "Potential reflection; the direct Sun is hidden from the observer, so double glare does not apply."

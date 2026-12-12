@@ -3,11 +3,14 @@
  * tous les champs à la fois : une case est orange si au moins un champ peut y
  * renvoyer le Soleil pendant l'année, verte sinon. Ni durées, ni masques, ni
  * double éblouissement : ces points restent au calcul par observateur.
+ * Toute la case est testée, pas son centre : elle n'est verte que si aucun
+ * point de la case, à toute altitude possible du sol, ne peut être atteint.
+ * Sans relief, le sol est plat à l'altitude du terrain de chaque champ.
  */
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory(require('./sun.js'), require('./reflection.js'));
-  else root.SolarZones = factory(root.SolarSun, root.SolarReflection);
-})(typeof globalThis !== 'undefined' ? globalThis : this, function (Sun, Reflection) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./sun.js'), require('./reflection.js'), require('./relief.js'));
+  else root.SolarZones = factory(root.SolarSun, root.SolarReflection, root.SolarRelief);
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (Sun, Reflection, Relief) {
   'use strict';
   const D = Math.PI / 180;
   const RANGE_M = 2000;          // même domaine que le moteur
@@ -19,6 +22,7 @@
   // Au-delà, l'observateur est presque contre le champ : orange par prudence.
   const MAX_SEARCH_DEG = 25;
   const OUTSIDE = 0, CLEAR = 1, POSSIBLE = 2;
+  const EARTH_RADIUS = 6371000;
 
   const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
   const direction = (az, el) => [Math.cos(el) * Math.sin(az), Math.cos(el) * Math.cos(az), Math.sin(el)];
@@ -76,11 +80,14 @@
   function compute(project, options = {}) {
     const heightM = options.heightM ?? 1.5;
     const year = project.simulation?.annualYear ?? new Date().getUTCFullYear();
+    const reliefData = project.simulation?.relief ? options.relief : null;
     const fields = [], skipped = [];
     for (const field of project.fields) {
       try {
         const panel = Reflection.surface(field);
-        fields.push({ field, panel, extent: Math.max(...panel.corners.map(p => Math.hypot(...p))) });
+        const terrain = reliefData && Relief ? Relief.prepare(field, reliefData, panel) : null;
+        fields.push({ field, panel, terrain, base: field.terrainAltitudeM + field.heightM,
+          extent: Math.max(...panel.corners.map(p => Math.hypot(...p))) });
       } catch { skipped.push(field.id); }
     }
     if (!fields.length) return { skipped, nx: 0, ny: 0, cells: new Uint8Array(0) };
@@ -94,31 +101,42 @@
     const cellM = Math.max(10, (east - west) / MAX_CELLS, (north - south) / MAX_CELLS);
     const nx = Math.ceil((east - west) / cellM), ny = Math.ceil((north - south) / cellM);
     const map = sky(year, origin);
-    const cells = new Uint8Array(nx * ny);
+    const cells = new Uint8Array(nx * ny), half = cellM / 2;
+    let flatCells = 0;
     for (let row = 0; row < ny; row++) {
       const y = north - (row + 0.5) * cellM;
       for (let col = 0; col < nx; col++) {
         const x = west + (col + 0.5) * cellM;
-        let state = OUTSIDE;
+        let state = OUTSIDE, flat = false;
         for (const f of fields) {
-          // Sol plat à l'altitude du terrain du champ, yeux à heightM.
-          const u = [x - f.offset[0], y - f.offset[1], heightM - f.field.heightM];
-          const flat = Math.hypot(u[0], u[1]);
-          if (flat > RANGE_M) continue;
+          const dx = x - f.offset[0], dy = y - f.offset[1], horizontal = Math.hypot(dx, dy);
+          if (horizontal > RANGE_M) continue;
           state = Math.max(state, CLEAR);
-          const n = f.panel.normal, distance = Math.hypot(...u);
-          if (dot(u, n) <= 0) continue;                 // derrière la face
-          if (distance <= f.extent) { state = POSSIBLE; break; }
-          const unit = u.map(v => v / distance);
+          // Altitude des yeux par rapport au centre du champ, sur toute la case.
+          const ground = f.terrain && Relief.groundRange(f.terrain, dx - half, dy - half, dx + half, dy + half);
+          if (f.terrain && !ground) flat = true;
+          const [low, high] = ground || [f.field.terrainAltitudeM, f.field.terrainAltitudeM];
+          const drop = (horizontal + half * Math.SQRT2) ** 2 / (2 * EARTH_RADIUS);
+          const zLow = low + heightM - f.base - drop, zHigh = high + heightM - f.base;
+          const c = [dx, dy, (zLow + zHigh) / 2], halfZ = (zHigh - zLow) / 2;
+          const n = f.panel.normal;
+          // Derrière la face seulement si toute la boîte de la case l'est.
+          if (dot(c, n) + half * (Math.abs(n[0]) + Math.abs(n[1])) + halfZ * Math.abs(n[2]) <= 0) continue;
+          // Tout point de la case est à moins de r du centre de la boîte : les
+          // directions vues du champ restent à moins de asin((étendue + r) / d).
+          const r = Math.hypot(half, half, halfZ), distance = Math.hypot(...c);
+          if (distance <= f.extent + r) { state = POSSIBLE; break; }
+          const unit = c.map(v => v / distance);
           // Direction du Soleil qui enverrait le reflet vers la case.
           const k = 2 * dot(n, unit), wanted = [k * n[0] - unit[0], k * n[1] - unit[1], k * n[2] - unit[2]];
-          const limit = f.field.beamSpreadDeg / 2 + map.radiusDeg + Math.asin(f.extent / distance) / D + MARGIN_DEG;
+          const limit = f.field.beamSpreadDeg / 2 + map.radiusDeg + Math.asin((f.extent + r) / distance) / D + MARGIN_DEG;
           if (limit > MAX_SEARCH_DEG || reaches(map, wanted, limit)) { state = POSSIBLE; break; }
         }
+        if (flat && state !== OUTSIDE) flatCells++;
         cells[row * nx + col] = state;
       }
     }
-    return { origin, west, south, north, cellM, nx, ny, cells, heightM, year, skipped };
+    return { origin, west, south, north, cellM, nx, ny, cells, heightM, year, skipped, relief: !!reliefData, flatCells };
   }
 
   return Object.freeze({ OUTSIDE, CLEAR, POSSIBLE, MARGIN_DEG, compute });

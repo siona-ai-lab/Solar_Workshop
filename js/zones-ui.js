@@ -1,17 +1,21 @@
 /* Couche « Zones de reflets » : repérage orange/vert de tous les champs. */
 (function (root) {
-  root.SolarZonesUI = function (editor) {
+  root.SolarZonesUI = function (editor, getRelief = () => null) {
     const $ = id => document.getElementById(id);
     const translate = message => root.SolarI18n?.t(message) || message;
     const setStatus = root.SolarI18n?.status || ((element, format) => { element.textContent = format(); });
     const button = $('reflection-zones'), panel = $('zones-panel'), height = $('zones-height'), status = $('zones-status');
     let project, active = false, key = null, overlay = null, timer = null, last = null;
+    const reliefVersion = new WeakMap();
     function clear() { overlay?.remove(); overlay = null; }
     function describe() {
       setStatus(status, () => {
         if (!last) return translate('Calcul des zones…');
         if (!last.nx) return translate('Complétez au moins un champ (inclinaison, hauteur, altitude) pour afficher les zones.');
-        return translate('Repérage pour l’année ') + last.year + translate(' : tous les champs, sol plat, sans masques ni durées. Les cases orange sont à vérifier avec des observateurs.') +
+        return translate('Repérage pour l’année ') + last.year + translate(last.relief
+          ? ' : tous les champs, case entière sur le terrain du relief, sans masques ni durées. Les cases orange sont à vérifier avec des observateurs.'
+          : ' : tous les champs, case entière, sol plat à l’altitude de chaque champ, sans masques ni durées. Les cases orange sont à vérifier avec des observateurs.') +
+          (last.flatCells ? ' ' + translate('Relief manquant, sol plat supposé pour certaines cases : ') + last.flatCells + '.' : '') +
           (last.skipped.length ? ' ' + translate('Champs incomplets ignorés : ') + last.skipped.length + '.' : '');
       });
     }
@@ -31,14 +35,16 @@
     }
     function update() {
       if (!active || !project || !height.checkValidity()) return;
-      const next = JSON.stringify([height.valueAsNumber, project.simulation.annualYear, project.fields.map(({ center, widthM, lengthM, azimuthDeg,
+      const relief = project.simulation.relief ? getRelief() : null;
+      if (relief) reliefVersion.has(relief) || reliefVersion.set(relief, reliefVersion.size + 1);
+      const next = JSON.stringify([height.valueAsNumber, project.simulation.annualYear, relief ? reliefVersion.get(relief) : 0, project.fields.map(({ center, widthM, lengthM, azimuthDeg,
         inclinationDeg, heightM, terrainAltitudeM, beamSpreadDeg, geometryConfirmed }) => [center, widthM, lengthM, azimuthDeg, inclinationDeg, heightM, terrainAltitudeM, beamSpreadDeg, geometryConfirmed])]);
       if (next === key) return;
       key = next; last = null; describe();
       clearTimeout(timer);
       // Laisser le message s'afficher avant le calcul (quelques dixièmes de seconde par champ).
       timer = setTimeout(() => {
-        last = SolarZones.compute(project, { heightM: height.valueAsNumber });
+        last = SolarZones.compute(project, { heightM: height.valueAsNumber, relief });
         draw(last); describe();
       }, 30);
     }

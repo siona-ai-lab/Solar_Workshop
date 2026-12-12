@@ -123,7 +123,7 @@ Années 1902–2099, pas de 1 minute et affinement des transitions détectées �
 
 ## Zones de reflets
 
-Le bouton **Zones de reflets** de la carte colore la zone de 2 km autour des champs, sans placer d’observateur. Une case est orange si au moins un champ peut y renvoyer le Soleil pendant l’année choisie, à la hauteur des yeux indiquée, et verte sinon. Comme le diagramme des directions de Blendtool, c’est un repérage prudent : sol plat à l’altitude du terrain du champ, sans masques, sans durées et sans retrait du double éblouissement. Les cases orange sont à vérifier en y plaçant des observateurs ; le calcul annuel donne alors le verdict. Méthode dans `js/solar/zones.js`.
+Le bouton **Zones de reflets** de la carte colore la zone de 2 km autour des champs, sans placer d’observateur. Une case est orange si au moins un champ peut y renvoyer le Soleil pendant l’année choisie, à la hauteur des yeux indiquée, et verte sinon. Comme le diagramme des directions de Blendtool, c’est un repérage prudent, sans masques, sans durées et sans retrait du double éblouissement. Toute la case est testée, pas seulement son centre : elle n’est verte que si aucun de ses points ne peut recevoir de reflet. Avec la case **Relief** activée, chaque case suit l’altitude réelle du terrain (marge du modèle comprise) ; sinon, le sol est supposé plat à l’altitude du terrain de chaque champ. Les cases orange sont à vérifier en y plaçant des observateurs ; le calcul annuel donne alors le verdict. Méthode dans `js/solar/zones.js`.
 
 ## Relief et altitudes du terrain
 

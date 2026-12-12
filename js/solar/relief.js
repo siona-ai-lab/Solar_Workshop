@@ -293,5 +293,23 @@
     });
   }
 
-  return { NEAR, FAR, load, prepare, sight, blocksObserver, blocksSun };
+  // Lowest and highest near terrain (absolute, margins included) under a
+  // square given in metres east/north of the field centre. null if a cell
+  // is missing or the square leaves the near grid.
+  function groundRange(model, x0, y0, x1, y1) {
+    if (model.unavailable) return null;
+    const corners = [[x0, y0], [x1, y0], [x0, y1], [x1, y1]].map(([x, y]) => model.toGrid(x, y));
+    const xs = corners.map(p => p[0] + model.origin[0]), ys = corners.map(p => p[1] + model.origin[1]);
+    let low = Infinity, high = -Infinity;
+    for (let x = Math.floor(Math.min(...xs) / 2) * 2; x < Math.max(...xs); x += 2) {
+      for (let y = Math.floor(Math.min(...ys) / 2) * 2; y < Math.max(...ys); y += 2) {
+        const [a, b] = cell(model.data, 'near', x + 1, y + 1);
+        if (!Number.isFinite(a) || !Number.isFinite(b)) return null;
+        low = Math.min(low, a); high = Math.max(high, b);
+      }
+    }
+    return Number.isFinite(low) ? [low, high] : null;
+  }
+
+  return { NEAR, FAR, load, prepare, sight, blocksObserver, blocksSun, groundRange };
 });

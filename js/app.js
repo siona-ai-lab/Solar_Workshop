@@ -116,9 +116,10 @@
     }
   });
 
-  const reliefUI = SolarReliefUI(change, invalidateResults);
+  // Relief data arrive after the last render: refresh the zone map too.
+  const reliefUI = SolarReliefUI(change, () => { invalidateResults(); zonesUI?.sync(project); });
   const buildingUI=SolarBuildingUI(editor,change,invalidateResults);
-  const zonesUI = globalThis.SolarZonesUI?.(editor);
+  const zonesUI = globalThis.SolarZonesUI?.(editor, () => reliefUI.data());
 
   function snapshot() { return { project: Model.cloneProject(project), selectedId, selectedObserverId }; }
   function selectedField() { return project.fields.find((field) => field.id === selectedId); }
