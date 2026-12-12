@@ -22,9 +22,10 @@
   }
   function prepare(field,data,local){
     if(!data)return null;
-    const groups=[];
+    // Le porteur ne masque pas son propre champ, mais il peut cacher le
+    // Soleil à l'observateur : il reste disponible pour ce seul test.
+    const groups=[],host=[];
     for(const item of data.buildings){
-      if(item.id===data.excluded)continue;
       const obj=item.object, base=(field.terrainAltitudeM??0)+(field.heightM??0);
       const vertices=obj.vertices.map(v=>{
         const xyz=v.map((x,i)=>x/item.unitsPerMeter+obj.origin[i]);
@@ -33,9 +34,9 @@
       const tris=Object.values(obj.faces).flat().map(indices=>indices.map(i=>vertices[i]));
       const low=[Infinity,Infinity,Infinity],high=low.map(()=>-Infinity);
       for(const p of vertices)for(let i=0;i<3;i++){low[i]=Math.min(low[i],p[i]);high[i]=Math.max(high[i],p[i]);}
-      groups.push({tris,low,high});
+      (item.id===data.excluded?host:groups).push({tris,low,high});
     }
-    return {groups,complete:data.complete,observerCoverage:data.observerCoverage,width:field.widthM,length:field.lengthM,az:field.azimuthDeg*Math.PI/180};
+    return {groups,host,complete:data.complete,observerCoverage:data.observerCoverage,eyeCoverage:data.eyeCoverage,width:field.widthM,length:field.lengthM,az:field.azimuthDeg*Math.PI/180};
   }
   function inBuffer(mask,p){
     const s=Math.sin(mask.az),c=Math.cos(mask.az);
@@ -211,20 +212,34 @@
     }
     return {status:'indeterminate',message:'Masque partiel : aucun trajet libre confirmé.'};
   }
-  // Double éblouissement : le Soleil direct est-il prouvé caché à l'œil de
-  // l'observateur ? Un seul triangle doit couvrir les quatre directions de la
-  // pyramide du disque (convexité), ou le relief doit couper toute la section.
-  // Une preuve manquante laisse le Soleil visible, comme sans masque.
-  function hidesSun(prep,sun,terrain){
+  // Double éblouissement : que voit l'œil de l'observateur du Soleil direct ?
+  // 'hidden' : un triangle couvre les quatre directions de la pyramide du
+  // disque (convexité) ou le relief coupe toute la section.
+  // 'visible' : un rayon du disque (centre ou bord) est libre, sans bâtiment à moins de
+  // EYE_RADIUS m de l'œil (couverture connue) et sans relief sur son trajet.
+  // 'unknown' sinon : l'absence de données ne vaut ni preuve ni exclusion.
+  const EYE_RADIUS=300;
+  function sunFromEye(prep,sun,terrain){
     const mask=prep.mask,{target,relief}=prep,radius=sun.radiusDeg*Math.PI/180;
     const s=sun.vector,u=unit(cross(s,Math.abs(s[2])<0.9?[0,0,1]:[1,0,0])),v=cross(s,u),k=Math.tan(radius);
     const dirs=[[-1,-1],[-1,1],[1,-1],[1,1]].map(([i,j])=>add(add(s,u,k*i),v,k*j));
-    for(const group of mask?.groups||[]){
+    const groups=[...(mask?.groups||[]),...(mask?.host||[])];
+    for(const group of groups){
       if(!rayBox(target,s,group,Infinity))continue;
-      if(group.tris.some(tri=>dirs.every(d=>intersectsRay(target,d,tri,Infinity,()=>true))))return 'buildings';
+      if(group.tris.some(tri=>dirs.every(d=>intersectsRay(target,d,tri,Infinity,()=>true))))return 'hidden';
     }
-    if(relief && terrain.blocksSun(relief,[[target]],dirs))return 'relief';
-    return null;
+    if(relief && terrain.blocksSun(relief,[[target]],dirs))return 'hidden';
+    if(mask && !mask.eyeCoverage?.[prep.observerId])return 'unknown';
+    // Un Soleil partiellement visible éblouit : centre et cinq points du bord.
+    const up=sub([0,0,1],s.map(x=>x*s[2])),rim=w=>add(s.map(x=>x*Math.cos(radius)),unit(w),Math.sin(radius));
+    const edges=Math.hypot(...up)>1e-8?[rim(up),rim(up.map(x=>-x))]:[];
+    const near=q=>Math.hypot(q[0]-target[0],q[1]-target[1])<=EYE_RADIUS;
+    for(const d of [s,...edges,rim(u),rim(u.map(x=>-x)),rim(v)]){
+      if(groups.some(g=>rayBox(target,d,g,Infinity)&&g.tris.some(t=>intersectsRay(target,d,t,Infinity,near))))continue;
+      if(relief && terrain.sight(relief,target,d,Infinity)!=='free')continue;
+      return 'visible';
+    }
+    return 'unknown';
   }
-  return {prepare,filter,position,hidesSun};
+  return {prepare,filter,position,sunFromEye,EYE_RADIUS};
 });

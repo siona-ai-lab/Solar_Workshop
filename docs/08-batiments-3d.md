@@ -71,7 +71,7 @@ const resultats = await SolarBuildingDomain.select(projet.fields, charger, proje
 
 La case **Bâtiments 3D** active le masque pour les calculs instantané et annuel. La carte montre les objets sélectionnés pour le champ actif. Les téléchargements sont mutualisés entre champs.
 
-Pour le trajet Soleil–panneau, la limite horizontale est à 300 m du contour du champ. Pour le trajet panneau–observateur, la sélection couvre toute l’enveloppe entre la surface du champ et le point d’observation. Le moteur teste les intersections avec les faces 3D sur le trajet lui-même. Un bâtiment situé à plus de 300 m peut ainsi intercepter le reflet.
+Pour le trajet Soleil–panneau, la limite horizontale est à 300 m du contour du champ. Pour le trajet panneau–observateur, la sélection couvre toute l’enveloppe entre la surface du champ et le point d’observation. Le moteur teste les intersections avec les faces 3D sur le trajet lui-même. Un bâtiment situé à plus de 300 m peut ainsi intercepter le reflet. Pour le double éblouissement, la sélection ajoute un disque de 300 m autour de chaque observateur : le Soleil direct n’est déclaré visible que si la couverture y est complète.
 
 Dans **Bâtiment porteur**, la détection automatique exclut un seul objet dont l’emprise au sol contient entièrement le champ lorsque le choix est sans ambiguïté. Son contour apparaît en orange pointillé. En cas de chevauchement ambigu, choisir un identifiant ou **Conserver tous les bâtiments**. Le choix vaut pour ce champ et est enregistré dans le projet. Une aile modélisée comme un objet distinct reste un obstacle si seul le corps principal est exclu. Si les deux partagent le même identifiant, l’exclusion porte sur l’objet entier.
 

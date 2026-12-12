@@ -35,7 +35,10 @@ test('tampon depuis le bord d’un champ de 200 m et couloir jusqu’à une fen�
   const obstacle=(x,y)=>({origin:[...d.center,0],bbox:[d.center[0]+x,d.center[1]+y,d.center[0]+x+2,d.center[1]+y+2],
     vertices:[[x,y,0],[x+2,y,5],[x,y+2,5]],faces:{wall:[[0,1,2]]}});
   assert.ok(d.intersectsBuilding(obstacle(600,0),1));
-  assert.ok(!d.intersectsBuilding(obstacle(600,180),1));
+  assert.ok(!d.intersectsBuilding(obstacle(400,180),1));
+  // Disque de 300 m autour de l'observateur, pour le Soleil vu de ses yeux.
+  assert.ok(d.intersectsBuilding(obstacle(600,180),1));
+  assert.ok(d.regions.some(r=>r.eye&&r.r===300));
 });
 test('un obstacle doit couper le trajet en 3D, une occultation partielle conserve un témoin visible',()=>{
   const R=require('../js/solar/reflection');
@@ -76,9 +79,9 @@ test('double éblouissement : un bâtiment qui cache le Soleil à l’observateu
   function maskAt(y){
     const tri=[[-50,y-40,10],[-50,y+40,10],[-50,y,60]];
     const low=[0,1,2].map(i=>Math.min(...tri.map(p=>p[i]))),high=[0,1,2].map(i=>Math.max(...tri.map(p=>p[i])));
-    return {groups:[{low,high,tris:[tri]}],complete:true,width:4,length:4,az:0};
+    return {groups:[{low,high,tris:[tri]}],complete:true,eyeCoverage:{o:true},width:4,length:4,az:0};
   }
-  const evaluate=mask=>R.evaluatePair({panel,target,beamSpreadDeg:8,mask},sun);
+  const evaluate=mask=>R.evaluatePair({panel,target,beamSpreadDeg:8,mask,observerId:'o'},sun);
   assert.equal(evaluate(null).status,'double');
   const hidden=evaluate(maskAt(0));
   assert.equal(hidden.status,'potential');
@@ -89,5 +92,30 @@ test('double éblouissement : un bâtiment qui cache le Soleil à l’observateu
   const t=(-50-target[0])/sun.vector[0], eye=target.map((v,i)=>v+t*sun.vector[i]);
   const edge=[[-50,-40,eye[2]-0.1],[-50,40,eye[2]-0.1],[-50,0,eye[2]+50]];
   const low=[0,1,2].map(i=>Math.min(...edge.map(p=>p[i]))),high=[0,1,2].map(i=>Math.max(...edge.map(p=>p[i])));
-  assert.equal(evaluate({groups:[{low,high,tris:[edge]}],complete:true,width:4,length:4,az:0}).status,'double');
+  assert.equal(evaluate({groups:[{low,high,tris:[edge]}],complete:true,eyeCoverage:{o:true},width:4,length:4,az:0}).status,'double');
+});
+
+test('double éblouissement : sans données autour de l’œil, le reflet reste indéterminé',()=>{
+  const R=require('../js/solar/reflection');
+  const panel={normal:[0,0,1],corners:[[-2,-2,0],[2,-2,0],[2,2,0],[-2,2,0]]};
+  const e=5*Math.PI/180, sun={vector:[-Math.cos(e),0,Math.sin(e)],elevationDeg:5,radiusDeg:0.26};
+  const target=[100,0,100*Math.tan(e)];
+  const evaluate=mask=>R.evaluatePair({panel,target,beamSpreadDeg:8,mask,observerId:'o'},sun);
+  const empty=extra=>({groups:[],host:[],complete:true,width:4,length:4,az:0,...extra});
+  // Cas relevé par Astra : bâtiments indisponibles autour de l'observateur.
+  const unknown=evaluate(empty({}));
+  assert.equal(unknown.status,'indeterminate');
+  assert.match(unknown.message,/non établie/);
+  assert.equal(evaluate(empty({eyeCoverage:{o:false}})).status,'indeterminate');
+  assert.equal(evaluate(empty({eyeCoverage:{o:true}})).status,'double');
+  // Un reflet déjà ouvert par le masque ne devient jamais une exclusion.
+  assert.equal(evaluate(empty({complete:false,eyeCoverage:{o:true}})).status,'indeterminate');
+  // Le bâtiment porteur, exclu pour le champ, peut cacher le Soleil à l'œil.
+  const tri=[[-50,-40,10],[-50,40,10],[-50,0,60]];
+  const host={low:[-50,-40,10],high:[-50,40,60],tris:[tri]};
+  const hidden=evaluate(empty({host:[host]}));
+  assert.equal(hidden.status,'potential');
+  assert.match(hidden.message,/Soleil direct masqué/);
+  // Sans masque, la règle de Blendtool reste inchangée.
+  assert.equal(evaluate(null).status,'double');
 });

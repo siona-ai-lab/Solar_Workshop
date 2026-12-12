@@ -6,7 +6,7 @@
   else root.SolarReflection = factory(root.SolarGeometry, root.SolarSun, root.SolarBuildingMask, root.SolarRelief);
 })(typeof globalThis !== 'undefined' ? globalThis : this, function (Geometry, Sun, Mask, Relief) {
   'use strict';
-  const VERSION = 'instant-1.5';
+  const VERSION = 'instant-1.6';
   const D = Math.PI / 180;
   const dot = (a, b) => a.reduce((sum, x, i) => sum + x * b[i], 0);
   const add = (a, b) => a.map((v, i) => v + b[i]);
@@ -182,9 +182,10 @@
   }
   // Double glare (Swissolar 20°, adjustable from 0 to 20° per project): the
   // observer sees the field centre within this angle of the direct Sun.
-  // 0° disables the exclusion. Without masks, this is Blendtool's rule.
-  // With masks, the exclusion is dropped only when buildings or relief are
-  // proven to hide the whole solar disk from the observer's eye.
+  // 0° disables the exclusion. Without masks, this is Blendtool's rule: the
+  // Sun is assumed visible. With masks, the Sun seen from the observer's eye
+  // must be proven visible (excluded) or hidden (counted); otherwise the
+  // reflection stays indeterminate, so missing data never reassures.
   const DOUBLE_GLARE_DEG = 20;
   function doubleGlareDeg(project) { return project?.simulation?.doubleGlareDeg ?? DOUBLE_GLARE_DEG; }
   function doubleGlare(target, sun, limitDeg) {
@@ -195,15 +196,15 @@
     if (result.status !== 'potential') return result;
     const masked = prepared.mask || prepared.relief
       ? Mask.filter(prepared, sun, { reflect, angle, closest: closestDirection }, Relief) || result : result;
-    // A proven mask wins. A double glare is excluded unless the direct Sun is
-    // proven hidden from the observer: then the reflection is the only glare.
     if (masked.status === 'clear' || !doubleGlare(prepared.target, sun, prepared.doubleGlareDeg ?? DOUBLE_GLARE_DEG)) return masked;
-    if ((prepared.mask || prepared.relief) && Mask.hidesSun(prepared, sun, Relief)) {
-      return masked.status === 'potential'
-        ? { ...masked, message: 'Réflexion potentielle ; Soleil direct masqué pour l’observateur, double éblouissement non retenu.' }
-        : masked;
-    }
-    return { ...result, status: 'double', message: 'Double éblouissement : reflet trop proche du Soleil direct, exclu de l’évaluation.' };
+    const double = { ...result, status: 'double', message: 'Double éblouissement : reflet trop proche du Soleil direct, exclu de l’évaluation.' };
+    if (!prepared.mask && !prepared.relief) return double;
+    // An open result never becomes a clean exclusion.
+    if (masked.status !== 'potential') return masked;
+    const eye = Mask.sunFromEye(prepared, sun, Relief);
+    if (eye === 'visible') return double;
+    if (eye === 'hidden') return { ...masked, message: 'Réflexion potentielle ; Soleil direct masqué pour l’observateur, double éblouissement non retenu.' };
+    return { status: 'indeterminate', message: 'Double éblouissement possible : visibilité du Soleil depuis l’observateur non établie.' };
   }
   function buildings(field,project) {
     return project.simulation.buildings ? Mask.prepare(field,project.buildingData?.[field.id] || {complete:false,buildings:[]},local) : null;

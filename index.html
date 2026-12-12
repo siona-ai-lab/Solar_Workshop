@@ -8,28 +8,28 @@
   <title>Atelier solaire · Siona AI</title>
   <link rel="icon" href="assets/sun.svg" type="image/svg+xml">
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
-  <link rel="stylesheet" href="css/styles.css?v=decision-1.4">
-  <script defer src="js/english.js?v=decision-1.4"></script>
-  <script defer src="js/i18n.js?v=decision-1.4"></script>
+  <link rel="stylesheet" href="css/styles.css?v=instant-1.6">
+  <script defer src="js/english.js?v=instant-1.6"></script>
+  <script defer src="js/i18n.js?v=instant-1.6"></script>
   <script defer src="vendor/leaflet/leaflet.js"></script>
-  <script defer src="js/geometry.js?v=decision-1.4"></script>
-  <script defer src="js/project.js?v=decision-1.4"></script>
-  <script defer src="js/terrain.js?v=decision-1.4"></script>
-  <script defer src="js/solar/building-domain.js?v=decision-1.4"></script>
-  <script defer src="js/solar/building-mask.js?v=decision-1.4"></script>
-  <script defer src="js/building-ui.js?v=decision-1.4"></script>
-  <script defer src="js/solar/relief.js?v=decision-1.4"></script>
-  <script defer src="js/relief-ui.js?v=decision-1.4"></script>
-  <script defer src="js/zones-ui.js?v=decision-1.4"></script>
-  <script defer src="js/solar/sun.js?v=decision-1.4"></script>
-  <script defer src="js/solar/reflection.js?v=decision-1.4"></script>
-  <script defer src="js/solar/zones.js?v=decision-1.4"></script>
-  <script defer src="js/solar/assessment.js?v=decision-1.4"></script>
-  <script defer src="js/solar/annual.js?v=decision-1.4"></script>
-  <script defer src="js/solar/annual-runner.js?v=decision-1.4"></script>
-  <script defer src="js/annual-ui.js?v=decision-1.4"></script>
-  <script defer src="js/map-editor.js?v=decision-1.4"></script>
-  <script defer src="js/app.js?v=decision-1.4"></script>
+  <script defer src="js/geometry.js?v=instant-1.6"></script>
+  <script defer src="js/project.js?v=instant-1.6"></script>
+  <script defer src="js/terrain.js?v=instant-1.6"></script>
+  <script defer src="js/solar/building-domain.js?v=instant-1.6"></script>
+  <script defer src="js/solar/building-mask.js?v=instant-1.6"></script>
+  <script defer src="js/building-ui.js?v=instant-1.6"></script>
+  <script defer src="js/solar/relief.js?v=instant-1.6"></script>
+  <script defer src="js/relief-ui.js?v=instant-1.6"></script>
+  <script defer src="js/zones-ui.js?v=instant-1.6"></script>
+  <script defer src="js/solar/sun.js?v=instant-1.6"></script>
+  <script defer src="js/solar/reflection.js?v=instant-1.6"></script>
+  <script defer src="js/solar/zones.js?v=instant-1.6"></script>
+  <script defer src="js/solar/assessment.js?v=instant-1.6"></script>
+  <script defer src="js/solar/annual.js?v=instant-1.6"></script>
+  <script defer src="js/solar/annual-runner.js?v=instant-1.6"></script>
+  <script defer src="js/annual-ui.js?v=instant-1.6"></script>
+  <script defer src="js/map-editor.js?v=instant-1.6"></script>
+  <script defer src="js/app.js?v=instant-1.6"></script>
 </head>
 <body>
   <a class="skip-link" href="#draw-field">Aller à l’éditeur</a>
@@ -129,7 +129,7 @@
     </form>
     <p id="relief-notice" hidden><span id="relief-status" role="status" hidden></span> <button id="retry-relief" type="button" hidden>Réessayer</button></p>
     <p id="time-error" class="form-error" role="alert" hidden></p>
-    <p class="simulation-assumptions">Réflexions potentielles, avec les masques de relief et des bâtiments selon les réglages de la carte, sans végétation ni météo. Pas de calcul d’intensité. Seule la partie du Soleil au-dessus de l’horizon géométrique (0°) et devant le panneau éclaire sa face. Calcul sans réfraction atmosphérique. Un reflet vu trop près du Soleil direct (angle réglable dans l’étude annuelle, 20° par défaut selon Swissolar) est signalé comme double éblouissement et exclu de l’évaluation, sauf si les masques activés prouvent que le Soleil est caché à l’observateur. Distance maximale champ–observateur : 2 km. Toutes les altitudes doivent partager la référence LN02.</p>
+    <p class="simulation-assumptions">Réflexions potentielles, avec les masques de relief et des bâtiments selon les réglages de la carte, sans végétation ni météo. Pas de calcul d’intensité. Seule la partie du Soleil au-dessus de l’horizon géométrique (0°) et devant le panneau éclaire sa face. Calcul sans réfraction atmosphérique. Un reflet vu trop près du Soleil direct (angle réglable dans l’étude annuelle, 20° par défaut selon Swissolar) est signalé comme double éblouissement et exclu de l’évaluation, sauf si les masques activés prouvent que le Soleil est caché à l’observateur ; avec les masques, une visibilité du Soleil non établie rend le reflet indéterminé. Distance maximale champ–observateur : 2 km. Toutes les altitudes doivent partager la référence LN02.</p>
     <p id="calculation-status" role="status">Complétez les surfaces et les points d’observation, puis lancez le calcul.</p>
     <div id="calculation-results" hidden>
       <div id="sun-summary" class="sun-summary"></div>
@@ -145,7 +145,7 @@
       <button id="annual-start" type="submit" class="button primary">Calculer l’année</button>
       <button id="annual-cancel" type="button" class="button secondary" hidden>Annuler le calcul annuel</button>
     </form>
-    <p class="simulation-assumptions">Durées cumulées par jour et par observateur. Les reflets simultanés de plusieurs champs comptent une seule fois. Le calcul tient compte des bâtiments et du relief selon les options activées sur la carte. L’horizon géométrique est à 0° et la réfraction atmosphérique est ignorée. Le double éblouissement (reflet vu à moins de l’angle choisi du Soleil direct, 20° par défaut selon Swissolar, 0° pour ne rien exclure) est exclu des durées évaluées et affiché à part, sauf si les masques activés prouvent que le Soleil est caché à l’observateur.</p>
+    <p class="simulation-assumptions">Durées cumulées par jour et par observateur. Les reflets simultanés de plusieurs champs comptent une seule fois. Le calcul tient compte des bâtiments et du relief selon les options activées sur la carte. L’horizon géométrique est à 0° et la réfraction atmosphérique est ignorée. Le double éblouissement (reflet vu à moins de l’angle choisi du Soleil direct, 20° par défaut selon Swissolar, 0° pour ne rien exclure) est exclu des durées évaluées et affiché à part, sauf si les masques activés prouvent que le Soleil est caché à l’observateur ; avec les masques, une visibilité du Soleil non établie rend le reflet indéterminé.</p>
     <div id="annual-progress-wrap" class="annual-progress-wrap" hidden><label class="sr-only" for="annual-progress">Progression du calcul annuel</label><progress id="annual-progress" max="1" value="0"></progress><span id="annual-progress-text">0 %</span></div>
     <p id="annual-status" role="status">Ajoutez au moins un champ et un point d’observation, puis lancez l’étude annuelle.</p>
     <div id="annual-results" hidden>
@@ -157,7 +157,7 @@
       </div>
       <p class="decision-note">Les valeurs orange signalent les repères à examiner. L’indicateur de risque repose sur les durées. Pour plusieurs champs : surface totale, distance minimale, rapport et angle maximaux calculés champ par champ.</p>
       <p id="annual-partial-note" class="decision-note decision-incomplete-note" hidden>* Bilan partiel. Lorsque les durées peuvent être bornées, l’indicateur retient le risque le plus élevé compatible avec les heures détectées et indéterminées, en tenant compte des seuils annuels et journaliers.</p>
-      <p class="decision-note">Évaluation indicative, avec les masques de relief et des bâtiments en option, sans météo ni intensité. Les reflets vus trop près du Soleil direct (double éblouissement) sont exclus de l’indicateur et affichés à part, sauf si les masques prouvent le Soleil caché à l’observateur. Ces repères ne sont pas des limites réglementaires.</p>
+      <p class="decision-note">Évaluation indicative, avec les masques de relief et des bâtiments en option, sans météo ni intensité. Les reflets vus trop près du Soleil direct (double éblouissement) sont exclus de l’indicateur et affichés à part, sauf si les masques prouvent le Soleil caché à l’observateur ; avec les masques, une visibilité du Soleil non établie rend le reflet indéterminé. Ces repères ne sont pas des limites réglementaires.</p>
       <p id="annual-angle-note" class="decision-note"></p>
       <div class="annual-exports">
         <button id="annual-export-summary" class="button primary">↓ Exporter le tableau CSV</button>

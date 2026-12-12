@@ -50,8 +50,11 @@
     const regions=[{polygon:footprint,r:RADIUS}];
     for(const observer of observers) {
       const point=xy(observer.center);
-      if(Math.hypot(point[0]-center[0],point[1]-center[1])<=2010)
+      if(Math.hypot(point[0]-center[0],point[1]-center[1])<=2010){
         regions.push({polygon:hull([...footprint,point]),r:0,observerId:observer.id});
+        // Soleil direct vu par l'observateur (double éblouissement).
+        regions.push({polygon:[point],r:RADIUS,observerId:observer.id,eye:true});
+      }
     }
     const contains=(x,y)=>distance2([[x,y]],footprint)<=RADIUS**2;
     const cells=new Set();

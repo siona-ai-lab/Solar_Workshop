@@ -1,4 +1,4 @@
-# Calcul annuel — annual-1.6
+# Calcul annuel — annual-1.7
 
 Livraison du 14 octobre 2026 : simulation annuelle, fusion entre champs, exécution annulable, restitution et exports. HTML/CSS/JS local, sans nouvelle dépendance. Le moteur physique reste celui de `04-calcul-instantane.md` ; aucune équivalence scientifique avec Blendtool n’est revendiquée.
 
@@ -46,7 +46,7 @@ Depuis la livraison `decision-1.0`, le tableau par observateur présente surface
 
 Les trois classes sont recalculées depuis les durées quotidiennes fusionnées, avant arrondi. Les anciennes quatre classes `dailyBins` restent internes au moteur pour compatibilité et ne servent pas à la nouvelle décision. Les règles, bornes, inconnus et adaptations multi-champs sont décrits dans [le contrat du tableau](06-tableau-decision.md).
 
-L’indicateur est une aide indicative fondée sur les durées, sans conclusion de conformité. Un résultat incomplet ne donne jamais « Non critique » ou « Peu critique » ; un dépassement déjà établi peut rester « Critique ». Le double éblouissement est exclu et affiché à part (voir l’étape 4). Avec les masques activés, il n’est pas exclu lorsque le Soleil direct est prouvé caché à l’observateur.
+L’indicateur est une aide indicative fondée sur les durées, sans conclusion de conformité. Un résultat incomplet ne donne jamais « Non critique » ou « Peu critique » ; un dépassement déjà établi peut rester « Critique ». Le double éblouissement est exclu et affiché à part (voir l’étape 4). Avec les masques activés, il n’est exclu que si le Soleil direct est prouvé visible depuis l’observateur ; prouvé caché, le reflet est compté ; sinon la période est indéterminée.
 
 ## Exports et persistance
 

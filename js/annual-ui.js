@@ -132,7 +132,7 @@
           this.cell(this.num(t.unknownHours), {attention: t.unknownHours > 0, title: translate('Heures indéterminées hors reflets détectés.')}),
           this.cell(this.num(t.upperHours), {title: translate('Somme des heures détectées et indéterminées.'),
             attention: t.upperHours > 60}),
-          this.cell(this.num(t.doubleHours), {title: translate('Reflets vus à moins de l’angle de double éblouissement du Soleil direct (20° selon Swissolar). L’observateur est déjà ébloui par le Soleil : ce temps est exclu de l’indicateur de risque et affiché pour information. Avec les masques, un Soleil prouvé caché à l’observateur annule l’exclusion.')}),
+          this.cell(this.num(t.doubleHours), {title: translate('Reflets vus à moins de l’angle de double éblouissement du Soleil direct (20° selon Swissolar). L’observateur est déjà ébloui par le Soleil : ce temps est exclu de l’indicateur de risque et affiché pour information. Avec les masques, seul un Soleil prouvé visible depuis l’observateur est exclu ; s’il est prouvé caché, le reflet est compté, sinon il est indéterminé.')}),
           this.riskCell(row));
         return tr;
       }));

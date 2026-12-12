@@ -43,8 +43,10 @@
         const regions=row.domain?.regions||[];
         const covered=r=>r.cells.every(key=>!missing.has(key));
         const solarComplete=c.ok&&regions.length>0&&covered(regions[0]);
-        const observerCoverage=Object.fromEntries(regions.slice(1).map(r=>[r.observerId,solarComplete&&covered(r)]));
-        out[field.id]={buildings:row.buildings,excluded:c.excluded,complete:row.complete&&c.ok,observerCoverage};
+        const paths=regions.slice(1).filter(r=>!r.eye), eyes=regions.filter(r=>r.eye);
+        const observerCoverage=Object.fromEntries(paths.map(r=>[r.observerId,solarComplete&&covered(r)]));
+        const eyeCoverage=Object.fromEntries(eyes.map(r=>[r.observerId,covered(r)]));
+        out[field.id]={buildings:row.buildings,excluded:c.excluded,complete:row.complete&&c.ok,observerCoverage,eyeCoverage};
       }
       return out;
     }
