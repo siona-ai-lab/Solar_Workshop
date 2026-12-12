@@ -139,5 +139,5 @@
     return { origin, west, south, north, cellM, nx, ny, cells, heightM, year, skipped, relief: !!reliefData, flatCells };
   }
 
-  return Object.freeze({ OUTSIDE, CLEAR, POSSIBLE, MARGIN_DEG, compute });
+  return Object.freeze({ OUTSIDE, CLEAR, POSSIBLE, MARGIN_DEG, MAX_SEARCH_DEG, compute, sky, reaches });
 });

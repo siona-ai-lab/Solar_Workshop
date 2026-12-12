@@ -125,6 +125,10 @@ Années 1902–2099, pas de 1 minute et affinement des transitions détectées �
 
 Le bouton **Zones de reflets** de la carte colore la zone de 2 km autour des champs, sans placer d’observateur. Une case est orange si au moins un champ peut y renvoyer le Soleil pendant l’année choisie, à la hauteur des yeux indiquée, et verte sinon. Comme le diagramme des directions de Blendtool, c’est un repérage prudent, sans masques, sans durées et sans retrait du double éblouissement. Toute la case est testée, pas seulement son centre : elle n’est verte que si aucun de ses points ne peut recevoir de reflet. Avec la case **Relief** activée, chaque case suit l’altitude réelle du terrain (marge du modèle comprise) ; sinon, le sol est supposé plat à l’altitude du terrain de chaque champ. Les cases orange sont à vérifier en y plaçant des observateurs ; le calcul annuel donne alors le verdict. Méthode dans `js/solar/zones.js`.
 
+## Directions des reflets
+
+Dans les propriétés d’un champ, le volet **Directions des reflets** affiche un diagramme polaire, comme le diagramme des directions de Blendtool. Il montre la direction du reflet central pendant l’année choisie, vue du centre du champ : nord en haut, zénith au centre, horizon en trait clair, directions descendantes au-delà. La bande orange regroupe une trajectoire tous les trois jours ; sa largeur correspond à l’ouverture du faisceau et au disque solaire. Les trajectoires du 21 juin, des équinoxes et du 21 décembre sont tracées par-dessus. Chaque observateur y est placé et classé avec le même test prudent que la carte des zones, taille du champ comprise : reflet possible, aucun reflet ou derrière la face. C’est un repérage sans masques ni durées ; le calcul annuel donne le verdict. Méthode dans `js/solar/directions.js`.
+
 ## Relief et altitudes du terrain
 
 La case **Relief** active le masque du terrain nu pour les deux trajets optiques. Les données doivent être préparées localement. [Préparation et domaine du masque du relief](docs/09-masque-relief.md)

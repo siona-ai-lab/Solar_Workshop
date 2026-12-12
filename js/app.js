@@ -120,6 +120,7 @@
   const reliefUI = SolarReliefUI(change, () => { invalidateResults(); zonesUI?.sync(project); });
   const buildingUI=SolarBuildingUI(editor,change,invalidateResults);
   const zonesUI = globalThis.SolarZonesUI?.(editor, () => reliefUI.data());
+  const directionsUI = globalThis.SolarDirectionsUI?.();
 
   function snapshot() { return { project: Model.cloneProject(project), selectedId, selectedObserverId }; }
   function selectedField() { return project.fields.find((field) => field.id === selectedId); }
@@ -261,6 +262,7 @@
     renderSimulation();
     annualUI?.sync(project);
     zonesUI?.sync(project);
+    directionsUI?.sync(project, selectedId);
     renderResults();
     terrain?.sync();
     buildingUI.sync(project,selectedId);
@@ -794,6 +796,7 @@
     buildingUI.sync(project,selectedId);
     reliefUI.sync(project);
     zonesUI?.sync(project, true);
+    directionsUI?.sync(project, selectedId, true);
     // All study inputs, the map position, the undo stack and both results stay in memory.
     renderList();
     editor.render(project.fields, selectedId);

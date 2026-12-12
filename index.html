@@ -8,28 +8,30 @@
   <title>Atelier solaire · Siona AI</title>
   <link rel="icon" href="assets/sun.svg" type="image/svg+xml">
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
-  <link rel="stylesheet" href="css/styles.css?v=instant-1.6">
-  <script defer src="js/english.js?v=instant-1.6"></script>
-  <script defer src="js/i18n.js?v=instant-1.6"></script>
+  <link rel="stylesheet" href="css/styles.css?v=instant-1.6-b">
+  <script defer src="js/english.js?v=instant-1.6-b"></script>
+  <script defer src="js/i18n.js?v=instant-1.6-b"></script>
   <script defer src="vendor/leaflet/leaflet.js"></script>
-  <script defer src="js/geometry.js?v=instant-1.6"></script>
-  <script defer src="js/project.js?v=instant-1.6"></script>
-  <script defer src="js/terrain.js?v=instant-1.6"></script>
-  <script defer src="js/solar/building-domain.js?v=instant-1.6"></script>
-  <script defer src="js/solar/building-mask.js?v=instant-1.6"></script>
-  <script defer src="js/building-ui.js?v=instant-1.6"></script>
-  <script defer src="js/solar/relief.js?v=instant-1.6"></script>
-  <script defer src="js/relief-ui.js?v=instant-1.6"></script>
-  <script defer src="js/zones-ui.js?v=instant-1.6"></script>
-  <script defer src="js/solar/sun.js?v=instant-1.6"></script>
-  <script defer src="js/solar/reflection.js?v=instant-1.6"></script>
-  <script defer src="js/solar/zones.js?v=instant-1.6"></script>
-  <script defer src="js/solar/assessment.js?v=instant-1.6"></script>
-  <script defer src="js/solar/annual.js?v=instant-1.6"></script>
-  <script defer src="js/solar/annual-runner.js?v=instant-1.6"></script>
-  <script defer src="js/annual-ui.js?v=instant-1.6"></script>
-  <script defer src="js/map-editor.js?v=instant-1.6"></script>
-  <script defer src="js/app.js?v=instant-1.6"></script>
+  <script defer src="js/geometry.js?v=instant-1.6-b"></script>
+  <script defer src="js/project.js?v=instant-1.6-b"></script>
+  <script defer src="js/terrain.js?v=instant-1.6-b"></script>
+  <script defer src="js/solar/building-domain.js?v=instant-1.6-b"></script>
+  <script defer src="js/solar/building-mask.js?v=instant-1.6-b"></script>
+  <script defer src="js/building-ui.js?v=instant-1.6-b"></script>
+  <script defer src="js/solar/relief.js?v=instant-1.6-b"></script>
+  <script defer src="js/relief-ui.js?v=instant-1.6-b"></script>
+  <script defer src="js/zones-ui.js?v=instant-1.6-b"></script>
+  <script defer src="js/directions-ui.js?v=instant-1.6-b"></script>
+  <script defer src="js/solar/sun.js?v=instant-1.6-b"></script>
+  <script defer src="js/solar/reflection.js?v=instant-1.6-b"></script>
+  <script defer src="js/solar/zones.js?v=instant-1.6-b"></script>
+  <script defer src="js/solar/directions.js?v=instant-1.6-b"></script>
+  <script defer src="js/solar/assessment.js?v=instant-1.6-b"></script>
+  <script defer src="js/solar/annual.js?v=instant-1.6-b"></script>
+  <script defer src="js/solar/annual-runner.js?v=instant-1.6-b"></script>
+  <script defer src="js/annual-ui.js?v=instant-1.6-b"></script>
+  <script defer src="js/map-editor.js?v=instant-1.6-b"></script>
+  <script defer src="js/app.js?v=instant-1.6-b"></script>
 </head>
 <body>
   <a class="skip-link" href="#draw-field">Aller à l’éditeur</a>
@@ -101,6 +103,7 @@
           <p id="surface-summary" class="surface-summary" role="status"></p>
           <svg id="surface-preview" viewBox="0 0 280 150" role="img" aria-label="Aperçu de la pente en coupe, du côté haut vers le côté bas"></svg>
         </fieldset>
+        <details id="directions-details" class="position-details directions-details"><summary>Directions des reflets</summary><svg id="directions-diagram" viewBox="0 0 300 300" role="img" aria-label="Diagramme polaire des directions des reflets du champ sélectionné"></svg><p id="directions-legend" class="directions-legend"></p><p id="directions-status" class="input-help" role="status"></p><ol id="directions-observers" class="directions-observers"></ol></details>
         <details class="position-details"><summary>Position et notes</summary><div class="form-grid"><label>Latitude <span>°</span><input id="field-lat" name="lat" type="number" min="-80" max="80" step="any" required lang="en-CH"></label><label>Longitude <span>°</span><input id="field-lng" name="lng" type="number" min="-180" max="180" step="any" required lang="en-CH"></label></div><p class="input-help">Centre du rectangle · WGS84</p><label>Notes<textarea id="field-notes" name="notes" rows="3" maxlength="2000" placeholder="Toiture, variante, données à vérifier…"></textarea></label></details>
         <p id="field-error" class="form-error" role="alert" hidden></p>
         <div class="field-actions"><button id="duplicate-field" type="button" class="button secondary">Dupliquer</button><button id="focus-field" type="button" class="button secondary">Centrer</button><button id="delete-field" type="button" class="button danger" aria-label="Supprimer le champ sélectionné">Supprimer</button></div>

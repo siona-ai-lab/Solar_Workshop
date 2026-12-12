@@ -469,3 +469,14 @@ dialog p, .help-commands dd { color: var(--muted); }
 .zones-possible { background: rgba(234,120,30,.75); }
 .zones-clear { background: rgba(60,160,80,.45); margin-left: 8px; }
 .zones-overlay { image-rendering: pixelated; pointer-events: none; }
+
+/* Directions des reflets (diagramme polaire du champ sélectionné). */
+.directions-details svg { display: block; width: 100%; max-width: 320px; margin: 0 auto; }
+.directions-axis { fill: var(--muted); font-size: 8px; }
+.directions-cardinal { fill: var(--text); font-size: 11px; font-weight: 650; }
+.directions-number { fill: #030609; font-size: 8px; font-weight: 700; }
+.directions-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 8px 0 0; font-size: 12px; color: var(--muted); }
+.directions-legend i { display: inline-block; width: 14px; height: 3px; margin-right: 5px; vertical-align: middle; border-radius: 2px; }
+.directions-observers { margin: 8px 0 0; padding: 0; list-style: none; font-size: 12px; color: var(--muted); }
+.directions-observers li + li { margin-top: 4px; }
+.directions-mark { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; color: #030609; font-size: 10px; font-weight: 700; }
