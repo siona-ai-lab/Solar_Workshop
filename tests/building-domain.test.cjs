@@ -108,11 +108,19 @@ test('double éblouissement : sans données autour de l’œil, le reflet reste 
   assert.match(unknown.message,/non établie/);
   assert.equal(evaluate(empty({eyeCoverage:{o:false}})).status,'indeterminate');
   assert.equal(evaluate(empty({eyeCoverage:{o:true}})).status,'double');
-  // Un reflet déjà ouvert par le masque ne devient jamais une exclusion.
-  assert.equal(evaluate(empty({complete:false,eyeCoverage:{o:true}})).status,'indeterminate');
+  // Un reflet laissé ouvert par le masque n'est exclu que si le Soleil est
+  // prouvé visible depuis l'œil : il est alors double ou inexistant.
+  const open=evaluate(empty({complete:false,eyeCoverage:{o:true}}));
+  assert.equal(open.status,'double');
+  assert.match(open.message,/reflet incertain/);
+  assert.equal(evaluate(empty({complete:false,eyeCoverage:{o:false}})).status,'indeterminate');
   // Le bâtiment porteur, exclu pour le champ, peut cacher le Soleil à l'œil.
   const tri=[[-50,-40,10],[-50,40,10],[-50,0,60]];
   const host={low:[-50,-40,10],high:[-50,40,60],tris:[tri]};
+  // Soleil caché à l'œil : un reflet ouvert reste indéterminé, jamais compté d'office.
+  const openHidden=evaluate(empty({complete:false,eyeCoverage:{o:true},host:[host]}));
+  assert.equal(openHidden.status,'indeterminate');
+  assert.match(openHidden.message,/Couverture des bâtiments/);
   const hidden=evaluate(empty({host:[host]}));
   assert.equal(hidden.status,'potential');
   assert.match(hidden.message,/Soleil direct masqué/);

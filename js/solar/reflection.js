@@ -6,7 +6,7 @@
   else root.SolarReflection = factory(root.SolarGeometry, root.SolarSun, root.SolarBuildingMask, root.SolarRelief);
 })(typeof globalThis !== 'undefined' ? globalThis : this, function (Geometry, Sun, Mask, Relief) {
   'use strict';
-  const VERSION = 'instant-1.6';
+  const VERSION = 'instant-1.7';
   const D = Math.PI / 180;
   const dot = (a, b) => a.reduce((sum, x, i) => sum + x * b[i], 0);
   const add = (a, b) => a.map((v, i) => v + b[i]);
@@ -186,6 +186,9 @@
   // Sun is assumed visible. With masks, the Sun seen from the observer's eye
   // must be proven visible (excluded) or hidden (counted); otherwise the
   // reflection stays indeterminate, so missing data never reassures.
+  // A reflection the masks leave open (it may or may not reach the eye) is
+  // excluded only when the Sun is proven visible from the eye: either it
+  // exists and is double glare, or it does not exist. Both are not counted.
   const DOUBLE_GLARE_DEG = 20;
   function doubleGlareDeg(project) { return project?.simulation?.doubleGlareDeg ?? DOUBLE_GLARE_DEG; }
   function doubleGlare(target, sun, limitDeg) {
@@ -199,7 +202,11 @@
     if (masked.status === 'clear' || !doubleGlare(prepared.target, sun, prepared.doubleGlareDeg ?? DOUBLE_GLARE_DEG)) return masked;
     const double = { ...result, status: 'double', message: 'Double éblouissement : reflet trop proche du Soleil direct, exclu de l’évaluation.' };
     if (!prepared.mask && !prepared.relief) return double;
-    // An open result never becomes a clean exclusion.
+    if (masked.status === 'indeterminate') {
+      // Only a proof of the Sun seen from the eye closes an open result.
+      if (Mask.sunFromEye(prepared, sun, Relief) !== 'visible') return masked;
+      return { ...double, message: 'Double éblouissement : reflet incertain avec les masques, mais Soleil direct visible pour l’observateur ; exclu de l’évaluation.' };
+    }
     if (masked.status !== 'potential') return masked;
     const eye = Mask.sunFromEye(prepared, sun, Relief);
     if (eye === 'visible') return double;

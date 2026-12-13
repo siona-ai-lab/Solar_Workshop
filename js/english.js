@@ -558,6 +558,7 @@ globalThis.SolarEnglish = Object.freeze({
   "Projet ouvert. Nombre de champs : ": "Project opened. Number of fields: ",
   "Double éblouissement exclu": "Excluded double glare",
   "Double éblouissement : reflet trop proche du Soleil direct, exclu de l’évaluation.": "Double glare: reflection too close to the direct Sun, excluded from the assessment.",
+  "Double éblouissement : reflet incertain avec les masques, mais Soleil direct visible pour l’observateur ; exclu de l’évaluation.": "Double glare: reflection uncertain with the masks, but the direct Sun is visible to the observer; excluded from the assessment.",
   "Reflets vus à moins de l’angle de double éblouissement du Soleil direct (20° selon Swissolar). L’observateur est déjà ébloui par le Soleil : ce temps est exclu de l’indicateur de risque et affiché pour information. Avec les masques, seul un Soleil prouvé visible depuis l’observateur est exclu ; s’il est prouvé caché, le reflet est compté, sinon il est indéterminé.": "Reflections seen within the double-glare angle of the direct Sun (20° per Swissolar). The observer is already dazzled by the Sun, so this time is excluded from the risk indicator and shown for information. With masks, only a Sun proven visible from the observer is excluded; if it is proven hidden, the reflection counts, otherwise it is indeterminate.",
   "Couples en double éblouissement, exclus de l’évaluation : ": "Double-glare pairs, excluded from the assessment: ",
   "double_eblouissement_exclu_min": "excluded_double_glare_min",
