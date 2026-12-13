@@ -1,4 +1,4 @@
-# Réflexion instantanée — moteur instant-1.8
+# Réflexion instantanée — moteur instant-1.9
 
 Livraison du 13 octobre 2026 : surfaces planes continues, observateurs fixes, position du Soleil et détection à un instant choisi. Calcul local et déterministe, sans requête réseau ni bibliothèque solaire externe. Aucun code SPA ou Blendtool copié.
 

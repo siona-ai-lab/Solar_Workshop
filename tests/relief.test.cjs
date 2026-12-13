@@ -136,3 +136,18 @@ test('une section large à 2 m prouve encore le Soleil masqué, sauf brèche', (
   const notch = model((x, y) => x >= -3300 && x < -3000 && !(y >= 0 && y < 2) ? 1500 : 0);
   assert.equal(Relief.blocksSun(notch, [patch], dirs), false);
 });
+
+test('le Soleil masqué sur la seule partie utile du panneau suffit à exclure le reflet', () => {
+  // 120 m square panel; only a strip near y = 40 can reflect toward the eye.
+  const big = {normal:[0,0,1],corners:[[-60,-60,0],[60,-60,0],[60,60,0],[-60,60,0]]};
+  const e = 10 * Math.PI / 180, low = {vector:[-Math.cos(e),0,Math.sin(e)],elevationDeg:10,radiusDeg:0.26};
+  const eye = [200 * Math.cos(e), 40, 200 * Math.sin(e)];
+  const run = relief => Reflection.evaluatePair({panel:big,target:eye,beamSpreadDeg:2,relief,doubleGlareDeg:0},low);
+  assert.equal(run(model()).status,'potential');
+  // A ridge 1.4 km away hides the Sun from y >= 25 only: the useful strip.
+  const hidesStrip = run(model((x, y) => x >= -1500 && x < -1400 && y >= 25 ? 1000 : 0));
+  assert.equal(hidesStrip.status,'clear');
+  assert.match(hidesStrip.message,/Soleil masqué/);
+  // The same ridge on the other part of the panel leaves the reflection.
+  assert.equal(run(model((x, y) => x >= -1500 && x < -1400 && y < 25 ? 1000 : 0)).status,'potential');
+});

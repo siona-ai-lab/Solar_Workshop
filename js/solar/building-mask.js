@@ -52,6 +52,24 @@
     }
     return [yes,no];
   }
+  // Partie d'une face qui peut renvoyer le Soleil vers l'œil : la direction
+  // de l'œil reste à moins d'alpha du reflet du Soleil. Vu de l'œil, ce cône
+  // tient dans une pyramide circonscrite à 12 faces ; découper la face par
+  // ces plans garde un sur-ensemble convexe de la zone utile. Les preuves de
+  // masquage n'ont besoin de couvrir que cette partie.
+  function beamPart(poly,eye,reflected,alpha){
+    if(!(alpha<Math.PI/2-0.01))return poly;
+    const a=unit(reflected).map(x=>-x);
+    const u=unit(cross(a,Math.abs(a[2])<0.9?[0,0,1]:[1,0,0])),v=cross(a,u);
+    let part=poly;
+    for(let i=0;i<12;i++){
+      const phi=i*Math.PI/6,e=add(u.map(x=>x*Math.cos(phi)),v,Math.sin(phi));
+      const m=add(a.map(x=>-x*Math.sin(alpha)),e,Math.cos(alpha));
+      [part]=split(part,p=>{const w=sub(p,eye);return 1e-7*Math.hypot(...w)-dot(m,w);});
+      if(part.length<3)return poly;
+    }
+    return part;
+  }
   // Le cône depuis l'observateur (ou le prisme parallèle pour le Soleil)
   // coupe le plan du panneau derrière le triangle. Les quatre demi-espaces
   // imposent à la fois l'intersection dans la face et l'ordre des surfaces.
@@ -150,6 +168,8 @@
         const incident=theta<1e-10?sun.vector:add(sun.vector.map(x=>x*Math.cos(step)),unit(tangent),Math.sin(step));
         if(!buildingsComplete)continue;
         const blocked=(d,max,accept)=>groups.some(g=>rayBox(p,d,g,max)&&g.tris.some(t=>intersectsRay(p,d,t,max,accept)));
+        const rays=(relief?[incident,sun.vector,highest]:[incident])
+          .filter(ray=>!(ray[2]<=0||dot(ray,panel.normal)<=0||helpers.angle(ray,ideal)>spread+1e-9));
         if(blocked(out,dist,()=>true))continue;
         if(relief){
           if(!prep.terrainRays)prep.terrainRays=new Map();
@@ -160,12 +180,12 @@
           }
           const outgoing=prep.terrainRays.get(key);
           if(outgoing==='missing')missingTerrain=true;
-          if(outgoing==='unknown')uncertainOutgoing=true;
+          // Un trajet rasant vers l'œil n'est signalé que si le Soleil peut
+          // encore atteindre ce point : sinon le motif serait trompeur.
+          if(outgoing==='unknown' && !rays.every(ray=>blocked(ray,Infinity,q=>inBuffer(mask,q))||terrain.sight(relief,p,ray,Infinity)==='blocked'))uncertainOutgoing=true;
           if(outgoing!=='free')continue;
         }
-        const rays=relief?[incident,sun.vector,highest]:[incident];
         for(const ray of rays){
-          if(ray[2]<=0||dot(ray,panel.normal)<=0||helpers.angle(ray,ideal)>spread+1e-9)continue;
           if(blocked(ray,Infinity,q=>inBuffer(mask,q)))continue;
           if(!relief)return null;
           const incoming=terrain.sight(relief,p,ray,Infinity);
@@ -181,8 +201,9 @@
     // l'occultation pour toutes les directions intermédiaires.
     const s=sun.vector,u=unit(cross(s,Math.abs(s[2])<0.9?[0,0,1]:[1,0,0])),v=cross(s,u),k=Math.tan(radius);
     const dirs=[[-1,-1],[-1,1],[1,-1],[1,1]].map(([i,j])=>add(add(s,u,k*i),v,k*j));
-    if(relief && terrain.blocksSun(relief,possible,dirs))return {status:'clear',message:'Soleil masqué par le relief.'};
-    let remaining=possible;
+    const useful=possible.map(poly=>beamPart(poly,target,reflected,spread+radius+1e-9));
+    if(relief && terrain.blocksSun(relief,useful,dirs))return {status:'clear',message:'Soleil masqué par le relief.'};
+    let remaining=useful;
     for(const group of groups){
       const extent=Math.max(...panel.corners.map(p=>Math.hypot(...p)));
       const reach=Math.hypot(...group.low.map((v,i)=>Math.max(Math.abs(v),Math.abs(group.high[i]))))+extent;
@@ -203,7 +224,7 @@
     }
     if(!buildingsComplete)return {status:'indeterminate',message:'Couverture des bâtiments ou bâtiment porteur à vérifier.'};
     if(relief){
-      let message='Visibilité avec le relief indéterminée.';
+      let message='Trajets testés masqués par le relief, sans preuve pour toute la surface utile.';
       if(missingTerrain)message='Couverture du relief incomplète.';
       else if(uncertainIncoming && uncertainOutgoing)message='Les deux trajets frôlent le relief sur les rayons testés.';
       else if(uncertainOutgoing)message='Des rayons testés du panneau vers l’observateur frôlent le relief.';

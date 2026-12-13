@@ -40,7 +40,7 @@ globalThis.SolarEnglish = Object.freeze({
   "Chargement du relief…": "Loading terrain…",
   "Données locales du relief indisponibles.": "Local terrain data unavailable.",
   "Couverture du relief incomplète.": "Terrain coverage is incomplete.",
-  "Visibilité avec le relief indéterminée.": "Visibility with terrain is uncertain.",
+  "Trajets testés masqués par le relief, sans preuve pour toute la surface utile.": "Tested paths blocked by terrain, without proof for the whole useful surface.",
   "Les deux trajets frôlent le relief sur les rayons testés.": "Some tested rays graze the terrain on both paths.",
   "Des rayons testés du panneau vers l’observateur frôlent le relief.": "Some tested panel-to-observer rays graze the terrain.",
   "Des rayons solaires testés frôlent le relief.": "Some tested incoming solar rays graze the terrain.",
