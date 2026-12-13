@@ -7,7 +7,9 @@ const panel = { normal:[0,0,1], corners:[[-2,-2,0],[2,-2,0],[2,2,0],[-2,2,0]] };
 const sun = { vector:[-Math.SQRT1_2,0,Math.SQRT1_2], elevationDeg:45, radiusDeg:0.26 };
 function model(nearHeight = () => 0, farHeight = () => 0) {
   const near = {}, far = {};
-  for (let x = -3; x <= 2; x++) for (let y = -1; y <= 0; y++) {
+  // 2 m tiles over the whole near range along the x axis.
+  const reach = Math.ceil(Relief.NEAR / 1000) + 1;
+  for (let x = -reach; x < reach; x++) for (let y = -1; y <= 0; y++) {
     const values = new Int16Array(500 ** 2);
     for (let i = 0; i < values.length; i++) {
       values[i] = nearHeight(1000*x + 2*(i%500), 1000*y + 2*Math.floor(i/500))*4;
@@ -32,7 +34,9 @@ test('le relief garde un trajet dégagé et masque les deux trajets séparément
   assert.equal(evaluate(model(x=> x>150&&x<220 ? 300 : 0)).status,'potential');
 });
 test('une crête éloignée ou une lacune coupe la vue dans son seul secteur', () => {
-  const relief = model(() => 0, x => x>=3900&&x<=4200 ? 1500 : 0);
+  // Beyond the 2 m range, in the regional cells.
+  const start = Relief.NEAR + 1900;
+  const relief = model(() => 0, x => x>=start&&x<=start+300 ? 1500 : 0);
   const slope = [0.995,0,0.1];
   assert.equal(Relief.sight(relief,[0,0,0],slope,Infinity),'blocked');
   assert.equal(Relief.sight(relief,[0,0,0],[-0.995,0,0.1],Infinity),'free');
@@ -67,7 +71,10 @@ test('un morceau du disque visible au-dessus d’une crête peut encore atteindr
   const aims = [100,0,100*Math.tan(angle)];
   // Leave only the small top strip available; the center is clipped by
   // the terrain uncertainty and a higher ray remains a valid witness.
-  const far = model(() => 0, x => x===-5000 ? 905 : 0);
+  // One regional cell beyond the 2 m range, between the two rays.
+  const d = Relief.NEAR + 3000, z = (a, t) => 20 + t * Math.tan(a) + t * t / (2 * 6371000);
+  const top = Math.round((z(center, d) + z(angle, d - 100)) / 2);
+  const far = model(() => 0, x => x===-d ? top : 0);
   assert.notEqual(Relief.sight(far,[0,0,0],direction(center),Infinity),'free');
   assert.equal(Relief.sight(far,[0,0,0],direction(angle),Infinity),'free');
   const run = relief => Reflection.evaluatePair({panel:tiny,target:aims,beamSpreadDeg:1,relief},distantSun);
@@ -115,4 +122,17 @@ test('double éblouissement : une crête qui cache le Soleil à l’observateur 
   const result = run(ridge);
   assert.equal(result.status, 'potential');
   assert.match(result.message, /Soleil direct masqué/);
+});
+
+test('une section large à 2 m prouve encore le Soleil masqué, sauf brèche', () => {
+  // A 600 m wide patch, a wall 3 km away: more than 4096 cells per section.
+  const e = 10 * Math.PI / 180, s = [-Math.cos(e), 0, Math.sin(e)];
+  const k = Math.tan(0.26 * Math.PI / 180), u = [0, 1, 0], v = [Math.sin(e), 0, Math.cos(e)];
+  const dirs = [[-1,-1],[-1,1],[1,-1],[1,1]].map(([i, j]) => s.map((x, n) => x + k * i * u[n] + k * j * v[n]));
+  const patch = [[-2,-300,0],[2,-300,0],[2,300,0],[-2,300,0]];
+  const wall = model(x => x >= -3300 && x < -3000 ? 1500 : 0);
+  assert.equal(Relief.blocksSun(wall, [patch], dirs), true);
+  // One 2 m notch through the whole wall: the proof must fail.
+  const notch = model((x, y) => x >= -3300 && x < -3000 && !(y >= 0 && y < 2) ? 1500 : 0);
+  assert.equal(Relief.blocksSun(notch, [patch], dirs), false);
 });

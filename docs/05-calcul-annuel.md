@@ -1,4 +1,4 @@
-# Calcul annuel — annual-1.8
+# Calcul annuel — annual-1.9
 
 Livraison du 14 octobre 2026 : simulation annuelle, fusion entre champs, exécution annulable, restitution et exports. HTML/CSS/JS local, sans nouvelle dépendance. Le moteur physique reste celui de `04-calcul-instantane.md` ; aucune équivalence scientifique avec Blendtool n’est revendiquée.
 

@@ -6,7 +6,7 @@
   else root.SolarReflection = factory(root.SolarGeometry, root.SolarSun, root.SolarBuildingMask, root.SolarRelief);
 })(typeof globalThis !== 'undefined' ? globalThis : this, function (Geometry, Sun, Mask, Relief) {
   'use strict';
-  const VERSION = 'instant-1.7';
+  const VERSION = 'instant-1.8';
   const D = Math.PI / 180;
   const dot = (a, b) => a.reduce((sum, x, i) => sum + x * b[i], 0);
   const add = (a, b) => a.map((v, i) => v + b[i]);

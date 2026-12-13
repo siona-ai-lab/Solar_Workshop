@@ -5,7 +5,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function (Sun, Reflection) {
   'use strict';
   const translate = globalThis.SolarI18n?.t || ((key) => key);
-  const VERSION = 'annual-1.8';
+  const VERSION = 'annual-1.9';
   const STEP_MS = 60000, TOLERANCE_MS = 1000;
   const state = (value) => ['potential', 'double', 'clear'].includes(value.status) ? value.status : 'unknown';
   const sample = value => state(value) === 'unknown' ? 'unknown:' + (value.message || '') : value.status;

@@ -276,7 +276,8 @@ test('terrain plat couvert, mêmes intervalles en instantané et en annuel', () 
   const near = {}, far = {};
   const nearTile = {step:2, size:500, values:new Int16Array(500**2).fill(500*4)};
   const farTile = {step:100, size:200, paired:true, values:new Int16Array(200**2*2).fill(500)};
-  for (const [tiles, size, span, tile] of [[near, 1000, 4, nearTile], [far, 20000, 6, farTile]]) {
+  const nearSpan = Math.ceil(require('../js/solar/relief').NEAR / 1000) + 2;
+  for (const [tiles, size, span, tile] of [[near, 1000, nearSpan, nearTile], [far, 20000, 6, farTile]]) {
     const e = Math.floor(origin.easting/size), n = Math.floor(origin.northing/size);
     for (let x = e-span; x<=e+span; x++) for (let y = n-span; y<=n+span; y++) tiles[x+'_'+y]=tile;
   }

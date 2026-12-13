@@ -4,7 +4,10 @@
   else root.SolarRelief = factory(root.SolarTerrain);
 })(globalThis, function (Terrain) {
   'use strict';
-  const NEAR = 2000, FAR = 100000, RADIUS = 6371000;
+  // 2 m terrain up to 5 km from the field contour: ridges a few kilometres
+  // away stay within metres, not within the 100 m regional cells. The local
+  // grid approximation stays within 4 cm at 5 km (see docs/09).
+  const NEAR = 5000, FAR = 100000, RADIUS = 6371000;
   const NEAR_TILE = 1000, FAR_TILE = 20000;
   // Ground within this horizontal distance of the panel point or of the
   // observer is not tested. Their heights come from the project, while one
@@ -42,7 +45,7 @@
       if (raw.byteLength !== size * size * (level === 'near' ? 2 : 4)) throw new Error('Invalid terrain tile size');
       const result = { step, span, size, values: new Int16Array(raw), paired: level === 'far' };
       tiles.set(id, result);
-      if (tiles.size > 160) tiles.delete(tiles.keys().next().value);
+      if (tiles.size > 256) tiles.delete(tiles.keys().next().value);
       return result;
     }
     return async (fields, signal) => {
@@ -254,10 +257,30 @@
     const margin = level === 'near' ? 1 : Math.max(2, Math.max(...points.map(p => Math.hypot(p[0], p[1]))) ** 2 / 18000000);
     const bounds = [0, 1].map(i => [Math.floor((model.origin[i] + Math.min(...grid.map(p => p[i])) - margin) / step),
       Math.floor((model.origin[i] + Math.max(...grid.map(p => p[i])) + margin) / step)]);
-    if ((bounds[0][1] - bounds[0][0] + 1) * (bounds[1][1] - bounds[1][0] + 1) > 4096) return false;
-    for (let x = bounds[0][0]; x <= bounds[0][1]; x++) {
-      for (let y = bounds[1][0]; y <= bounds[1][1]; y++) {
-        if (cell(model.data, level, (x + 0.5) * step, (y + 0.5) * step)[0] <= maxHeight) return false;
+    // Blocks of 10 x 10 cells keep their lowest bound: a block above the
+    // section clears all its cells at once, so wide 2 m sections stay cheap.
+    const blocks = bounds.map(([low, high]) => [Math.floor(low / 10), Math.floor(high / 10)]);
+    if ((blocks[0][1] - blocks[0][0] + 1) * (blocks[1][1] - blocks[1][0] + 1) > 4096) return false;
+    model.lows ??= new Map();
+    for (let bx = blocks[0][0]; bx <= blocks[0][1]; bx++) {
+      for (let by = blocks[1][0]; by <= blocks[1][1]; by++) {
+        const key = level + '/' + bx + '/' + by;
+        let lowBound = model.lows.get(key);
+        if (lowBound === undefined) {
+          lowBound = Infinity;
+          for (let i = 0; i < 10 && lowBound > -Infinity; i++) {
+            for (let j = 0; j < 10; j++) {
+              lowBound = Math.min(lowBound, cell(model.data, level, (bx * 10 + i + 0.5) * step, (by * 10 + j + 0.5) * step)[0]);
+            }
+          }
+          model.lows.set(key, lowBound);
+        }
+        if (lowBound > maxHeight) continue;
+        for (let x = Math.max(bounds[0][0], bx * 10); x <= Math.min(bounds[0][1], bx * 10 + 9); x++) {
+          for (let y = Math.max(bounds[1][0], by * 10); y <= Math.min(bounds[1][1], by * 10 + 9); y++) {
+            if (cell(model.data, level, (x + 0.5) * step, (y + 0.5) * step)[0] <= maxHeight) return false;
+          }
+        }
       }
     }
     return true;
