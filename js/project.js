@@ -282,7 +282,7 @@
       copy.center = Geometry.offset(field.center, step * attempt, 0);
       if (!Geometry.findOverlap(copy, fields) && Math.abs(copy.center.lat) <= LIMITS.maxLatitude) return copy;
     }
-    throw new Error(translate('Aucun emplacement libre trouvé pour la copie à l’est. Dessinez le nouveau champ dans une zone libre.'));
+    throw new Error(translate('Pas de place libre à l’est pour la copie. Dessinez le nouveau champ dans une zone libre.'));
   }
 
   function touch(project) {

@@ -36,7 +36,7 @@
       selectedId = project.fields[0]?.id || null;
       selectedObserverId = project.observers[0]?.id || null;
       startupMessage = translate('Votre dernier projet a été restauré.');
-      if (JSON.parse(saved).version === 1) startupMessage += translate(' Projet ancien : confirmez les conventions 3D de chaque champ. La sauvegarde v1 reste conservée.');
+      if (JSON.parse(saved).version === 1) startupMessage += translate(' Ce projet vient d’une ancienne version : confirmez les conventions 3D de chaque champ. L’ancienne sauvegarde (v1) est gardée.');
     }
   } catch (error) {
     storageBlocked = true;
@@ -435,7 +435,7 @@
   }
 
   $('new-project').addEventListener('click', async () => {
-    if ((project.fields.length || project.observers.length || project.measurements.length || storageBlocked) && !await confirmReplacement(translate('Créer un nouveau projet ?'), translate('Le projet affiché sera remplacé. Exportez-le d’abord pour le conserver dans un fichier. La commande Annuler permet de revenir au projet précédent pendant cette session.'))) return;
+    if ((project.fields.length || project.observers.length || project.measurements.length || storageBlocked) && !await confirmReplacement(translate('Créer un nouveau projet ?'), translate('Le projet affiché sera remplacé. Exportez-le d’abord si vous voulez le garder dans un fichier. Vous pourrez revenir au projet précédent avec Annuler pendant cette session.'))) return;
     storageBlocked = false;
     replaceProject(Model.createProject());
     notify(translate('Nouveau projet créé.'));
@@ -477,7 +477,7 @@
     try {
       if (file.size > Model.LIMITS.maxFileBytes) throw new Error(translate('Le fichier dépasse la taille maximale de 5 Mo.'));
       const next = Model.parse(await file.text());
-      if ((project.fields.length || project.observers.length || project.measurements.length) && !await confirmReplacement(translate('Ouvrir « ') + next.name + translate(' » ?'), translate('Nombre de champs dans ce projet : ') + next.fields.length + translate('. Ce projet remplacera le projet affiché. Vous pourrez annuler cette action pendant cette session.'))) return;
+      if ((project.fields.length || project.observers.length || project.measurements.length) && !await confirmReplacement(translate('Ouvrir « ') + next.name + translate(' » ?'), translate('Nombre de champs dans ce projet : ') + next.fields.length + translate('. Ce projet remplacera le projet affiché. Vous pourrez annuler pendant cette session.'))) return;
       replaceProject(next);
       notify(translate('Projet ouvert. Nombre de champs : ') + next.fields.length + '.');
     } catch (error) { notify(translate('Import impossible : ') + translate(error.message) + translate(' Le projet actuel est conservé.'), 'error'); }
@@ -547,7 +547,7 @@
     const observer = Model.createObserver(position, project.observers.length);
     if (change((next) => next.observers.push(observer))) {
       selectedObserverId = observer.id; render();
-      notify(translate('Point ajouté. L’altitude du terrain est recherchée ; renseignez la hauteur du point observé.')); $('observer-name').focus({ preventScroll: true });
+      notify(translate('Point ajouté. Son altitude est en cours de recherche ; indiquez la hauteur du point observé.')); $('observer-name').focus({ preventScroll: true });
     }
   }
   const observerControls = { name: 'observer-name', lat: 'observer-lat', lng: 'observer-lng', terrainAltitudeM: 'observer-altitude', heightM: 'observer-height' };
@@ -667,7 +667,7 @@
     $('time-occurrence-label').hidden = choices.length !== 2;
     if (!wasRepeated) $('time-occurrence').value = '0';
     if (!choices.length || !input.checkValidity()) {
-      const message = translate('Date invalide ou heure inexistante en Suisse (passage à l’heure d’été). Années admises : 1901–2099.');
+      const message = translate('Date invalide, ou heure qui n’existe pas en Suisse (passage à l’heure d’été). Années possibles : 1901 à 2099.');
       input.setCustomValidity(message); $('time-error').textContent = message; $('time-error').hidden = false;
       return false;
     }

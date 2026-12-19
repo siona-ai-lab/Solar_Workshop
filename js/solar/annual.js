@@ -147,7 +147,7 @@
           item.previous = { time, status: current };
         }
       }
-      if (segments > 500000) throw new Error(translate('Trop de périodes à conserver. Réduisez le nombre de champs ou d’observateurs. Aucun bilan partiel n’a été validé.'));
+      if (segments > 500000) throw new Error(translate('Trop de périodes à garder en mémoire. Réduisez le nombre de champs ou d’observateurs. Aucun bilan, même partiel, n’a été produit.'));
       samples++;
       yield { progress: (time - startMs) / (endMs - startMs), samples };
     }

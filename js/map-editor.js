@@ -170,7 +170,7 @@
         layer.on('tileerror', () => {
           if (this.activeTileLayer !== layer || failureReported) return;
           failureReported = true;
-          this.status(() => translate("Le fond {} est indisponible ou incomplet. Vérifiez la connexion ou choisissez le fond vierge pour continuer à dessiner.", translate(definition.label)), 'warning');
+          this.status(() => translate("Le fond {} est indisponible ou incomplet. Vérifiez la connexion, ou passez à l’option « Sans fond » pour continuer à dessiner.", translate(definition.label)), 'warning');
         });
         this.activeTileLayer = layer;
         layer.addTo(this.map);
@@ -240,7 +240,7 @@
       this.drawing = true;
       this.map.getContainer().classList.add('map-drawing');
       this.emit('onModeChange', true);
-      this.status(() => translate('Cliquez sur le premier coin, puis sur le coin opposé du nouveau champ. Échap pour annuler.'), 'info');
+      this.status(() => translate('Cliquez sur un premier coin, puis sur le coin opposé du nouveau champ. Échap pour annuler.'), 'info');
     }
 
     startTwoPointTool() {
@@ -315,7 +315,7 @@
       try {
         geometry = SolarGeometry.fromDiagonal(this.firstCorner, point);
       } catch (error) {
-        this.status(() => translate('Ces deux points ne permettent pas de définir un rectangle. Choisissez un autre coin opposé.'), 'warning');
+        this.status(() => translate('Ces deux points ne forment pas un rectangle. Choisissez un autre coin opposé.'), 'warning');
         return;
       }
       if (!this.validDrawGeometry(geometry)) {
@@ -417,7 +417,7 @@
       this.rotationStem = L.polyline([top, this.rotationPosition(field)], { color: '#ffffff', weight: 2, dashArray: '3 4', interactive: false }).addTo(this.handleLayer);
       this.addHandle(field, 'move', field.center, null, translate('Déplacer le champ. Les coordonnées sont aussi modifiables dans ses propriétés.'));
       CORNER_SIGNS.forEach((signs, index) => {
-        this.addHandle(field, 'resize', this.corner(field, signs[0], signs[1]), signs, translate("Redimensionner le champ depuis le coin {}. Les dimensions sont aussi modifiables dans ses propriétés.", index + 1));
+        this.addHandle(field, 'resize', this.corner(field, signs[0], signs[1]), signs, translate("Redimensionner le champ depuis le coin {}. Vous pouvez aussi modifier ses dimensions dans les propriétés.", index + 1));
       });
       this.addHandle(field, 'rotate', this.rotationPosition(field), null, translate('Tourner le champ. L’azimut est aussi modifiable dans ses propriétés.'));
     }
@@ -473,7 +473,7 @@
       const conflict = SolarGeometry.findOverlap(updated, this.fields.values());
       if (conflict) {
         this.updateHandles(this.fields.get(original.id));
-        if (context.conflictId !== conflict.id) this.status(() => translate("Intersection interdite avec « {} ». La dernière position sans chevauchement est conservée.", conflict.name), 'warning');
+        if (context.conflictId !== conflict.id) this.status(() => translate("Intersection interdite avec « {} » : le champ reste à sa dernière position libre.", conflict.name), 'warning');
         context.conflictId = conflict.id;
         return;
       }

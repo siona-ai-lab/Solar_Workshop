@@ -34,7 +34,7 @@
           else if (data.type === 'progress') deliver('progress', data.progress);
           else if (data.type === 'error') deliver('error', new Error(data.message));
         };
-        worker.onerror = () => deliver('error', new Error('Le calcul en arrière-plan a échoué. Vérifiez les fichiers locaux ou ouvrez le prototype via un serveur HTTP local.'));
+        worker.onerror = () => deliver('error', new Error('Le calcul en arrière-plan a échoué. Vérifiez les fichiers locaux, ou ouvrez l’atelier depuis un serveur HTTP local.'));
         try { worker.postMessage({ id, project, year }); } catch (error) { deliver('error', error); }
       } else {
         // file:// and environments without Worker: identical generator, time-sliced.

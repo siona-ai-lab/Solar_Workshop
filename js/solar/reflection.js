@@ -35,7 +35,7 @@
     for (const key of ['inclinationDeg', 'heightM', 'terrainAltitudeM', 'beamSpreadDeg']) {
       if (!Number.isFinite(field[key])) throw new Error('Inclinaison, hauteur au centre, altitude et élargissement requis.');
     }
-    if (field.inclinationDeg < 0 || field.inclinationDeg > 85) throw new Error('La surface continue accepte une inclinaison de 0 à 85°. Au-delà, une géométrie spécifique est nécessaire.');
+    if (field.inclinationDeg < 0 || field.inclinationDeg > 85) throw new Error('Une surface continue peut être inclinée de 0 à 85°. Au-delà, il faut une géométrie particulière.');
     const a = field.azimuthDeg * D, b = field.inclinationDeg * D;
     const normal = [Math.sin(b)*Math.sin(a), Math.sin(b)*Math.cos(a), Math.cos(b)];
     // The source dimensions define the physical rectangle exactly in local ENU.
@@ -205,12 +205,12 @@
     if (masked.status === 'indeterminate') {
       // Only a proof of the Sun seen from the eye closes an open result.
       if (Mask.sunFromEye(prepared, sun, Relief) !== 'visible') return masked;
-      return { ...double, message: 'Double éblouissement : reflet incertain avec les masques, mais Soleil direct visible pour l’observateur ; exclu de l’évaluation.' };
+      return { ...double, message: 'Double éblouissement : reflet incertain avec les masques, mais l’observateur voit le Soleil ; ce temps n’est pas compté.' };
     }
     if (masked.status !== 'potential') return masked;
     const eye = Mask.sunFromEye(prepared, sun, Relief);
     if (eye === 'visible') return double;
-    if (eye === 'hidden') return { ...masked, message: 'Réflexion potentielle ; Soleil direct masqué pour l’observateur, double éblouissement non retenu.' };
+    if (eye === 'hidden') return { ...masked, message: 'Réflexion potentielle ; Soleil direct masqué pour l’observateur, ce n’est donc pas du double éblouissement.' };
     return { status: 'indeterminate', message: 'Double éblouissement possible : visibilité du Soleil depuis l’observateur non établie.' };
   }
   function buildings(field,project) {

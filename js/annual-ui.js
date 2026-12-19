@@ -123,8 +123,8 @@
         tr.append(name,
           this.cell(this.num(g.surfaceM2), {attention:g.attention.surfaceM2, title:translate('Somme des surfaces inclinées de tous les champs. Repère : moins de 10 m².')}),
           this.cell(this.num(g.distanceM), {attention:g.attention.distanceM, title:translate('Distance 3D minimale aux centres des champs. Repère : plus de 100 m.')}),
-          this.cell(this.num(g.ratio, 4), {attention:g.attention.ratio, title:translate('Maximum des rapports diagonale inclinée / distance, calculés champ par champ. Repère Blendtool : moins de 1/8.')}),
-          this.cell(this.num(g.angleDeg), {attention:g.attention.angleDeg, title:translate('Maximum des angles 2 × atan(diagonale / (2 × distance)), calculés champ par champ. Repère : moins de 6.5°.')}),
+          this.cell(this.num(g.ratio, 4), {attention:g.attention.ratio, title:translate('Le plus grand rapport diagonale inclinée / distance, calculé champ par champ. Repère Blendtool : moins de 1/8.')}),
+          this.cell(this.num(g.angleDeg), {attention:g.attention.angleDeg, title:translate('Le plus grand angle 2 × atan(diagonale / (2 × distance)), calculé champ par champ. Repère : moins de 6.5°.')}),
           this.cell(count(0), {title: rangeHelp + translate('Durée strictement positive et inférieure à 30 minutes.')}),
           this.cell(count(1), {attention: t.bounded && t.countRanges[1].max > 60, title: rangeHelp + translate('30 et 60 minutes incluses.')}),
           this.cell(count(2), {attention: t.bounded && t.countRanges[2].max > 20, title: rangeHelp + translate('Durée supérieure à 60 minutes.')}),
@@ -132,7 +132,7 @@
           this.cell(this.num(t.unknownHours), {attention: t.unknownHours > 0, title: translate('Heures indéterminées hors reflets détectés.')}),
           this.cell(this.num(t.upperHours), {title: translate('Somme des heures détectées et indéterminées.'),
             attention: t.upperHours > 60}),
-          this.cell(this.num(t.doubleHours), {title: translate('Reflets vus à moins de l’angle de double éblouissement du Soleil direct (20° selon Swissolar). L’observateur est déjà ébloui par le Soleil : ce temps est exclu de l’indicateur de risque et affiché pour information. Avec les masques, seul un Soleil prouvé visible depuis l’observateur est exclu ; s’il est prouvé caché, le reflet est compté, sinon il est indéterminé.')}),
+          this.cell(this.num(t.doubleHours), {title: translate('Reflets vus à moins de l’angle de double éblouissement du Soleil (20° selon Swissolar). L’observateur est déjà ébloui par le Soleil lui-même : ce temps est affiché pour information et ne compte pas dans l’indicateur. Avec les masques, il n’est exclu que si l’on prouve que l’observateur voit le Soleil. Si le Soleil est caché, le reflet compte ; sinon, il reste indéterminé.')}),
           this.riskCell(row));
         return tr;
       }));

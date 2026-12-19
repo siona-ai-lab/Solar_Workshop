@@ -20,7 +20,7 @@
     };
   }
   function outside() {
-    const error = new Error('Altitude automatique disponible sur le territoire suisse. Saisissez une altitude LN02 vérifiée.');
+    const error = new Error('L’altitude automatique n’est disponible qu’en Suisse. Saisissez une altitude LN02 vérifiée.');
     error.code = 'outside'; return error;
   }
   function parseHeight(data) {
