@@ -287,7 +287,7 @@ globalThis.SolarEnglish = Object.freeze({
   "Distance 3D minimale aux centres des champs. Repère : plus de 100 m.": "Minimum 3D distance to field centres. Benchmark: above 100 m.",
   "Le plus grand rapport diagonale inclinée / distance, calculé champ par champ. Repère Blendtool : moins de 1/8.": "Largest tilted diagonal / distance ratio, calculated field by field. Blendtool benchmark: below 1/8.",
   "Le plus grand angle 2 × atan(diagonale / (2 × distance)), calculé champ par champ. Repère : moins de 6.5°.": "Largest angle 2 × atan(diagonal / (2 × distance)), calculated field by field. Benchmark: below 6.5°.",
-  " Durée strictement positive et inférieure à 30 minutes.": " Positive duration under 30 minutes.",
+  "Durée strictement positive et inférieure à 30 minutes.": "Positive duration under 30 minutes.",
   " 30 et 60 minutes incluses ; repère de 60 jours maximum.": " From 30 to 60 minutes inclusive. Benchmark: at most 60 days.",
   " Durée supérieure à 60 minutes ; repère de 20 jours maximum. Plus de 120 minutes un jour est aussi critique.": " Over 60 minutes. Benchmark: at most 20 days. Over 120 minutes on any day is also critical.",
   "Durée annuelle détectée, fusionnée entre les champs. Repère de 60 heures maximum.": "Detected annual duration after combining fields. Benchmark: at most 60 hours.",
