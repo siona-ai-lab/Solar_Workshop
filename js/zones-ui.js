@@ -13,8 +13,8 @@
         if (!last) return translate('Calcul des zones…');
         if (!last.nx) return translate('Complétez au moins un champ (inclinaison, hauteur, altitude) pour afficher les zones.');
         return translate('Repérage pour l’année ') + last.year + translate(last.relief
-          ? ' : tous les champs, sur toute la surface de chaque case, avec le relief du terrain, sans masques ni durées. Vérifiez les cases orange en y plaçant des observateurs.'
-          : ' : tous les champs, sur toute la surface de chaque case, sol plat à l’altitude de chaque champ, sans masques ni durées. Vérifiez les cases orange en y plaçant des observateurs.') +
+          ? ', avec le relief du terrain.'
+          : ', sol plat à l’altitude de chaque champ.') +
           (last.flatCells ? ' ' + translate('Relief manquant, sol plat supposé pour certaines cases : ') + last.flatCells + '.' : '') +
           (last.skipped.length ? ' ' + translate('Champs incomplets ignorés : ') + last.skipped.length + '.' : '');
       });

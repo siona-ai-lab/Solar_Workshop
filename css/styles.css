@@ -301,6 +301,27 @@ fieldset > label + .form-grid, .position-details[open] > label, .beam-label, .ch
 .terrain-altitude-control .text-button { white-space: normal; text-align: left; }
 .terrain-altitude-control .text-button:disabled { opacity: .65; }
 
+/* Short line followed by a « ? » that unfolds the longer explanation. */
+.help-button, .help-mark {
+  display: inline-grid; place-items: center; width: 20px; height: 20px; padding: 0;
+  border: 1px solid var(--control-border); border-radius: 50%; background: var(--control); color: var(--accent);
+  font-size: 12px; font-weight: 700; line-height: 1;
+}
+.help-line { display: flex; align-items: flex-start; gap: 8px; }
+.help-button { position: relative; flex: none; }
+.help-button::after { content: ''; position: absolute; inset: -7px; }
+.help-button:hover { background: var(--hover); border-color: var(--accent); }
+.help-button[aria-expanded="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-primary); }
+.help-text { max-width: 1100px; margin: 8px 0 12px; padding: 2px 0 2px 12px; border-left: 2px solid var(--control-border); color: var(--muted); font-size: 12px; line-height: 1.6; }
+.help-text p, .zones-panel .help-text p { margin: 0 0 8px; }
+.help-text p:last-child, .zones-panel .help-text p:last-child { margin-bottom: 0; }
+.simulation-panel .help-text { font-size: 13px; }
+.label-with-help { position: relative; }
+/* Keeps the label text clear of the button without narrowing the input. */
+.label-with-help label::before { content: ''; float: right; width: 26px; height: 20px; }
+.label-with-help .help-button { position: absolute; top: 0; right: 0; }
+.zones-panel .help-text { color: inherit; }
+
 /* Studies and decisions */
 .simulation-panel {
   margin-top: var(--gutter); padding: clamp(20px, 3vw, 44px);

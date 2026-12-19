@@ -12,6 +12,11 @@
     return value === undefined ? template : template.replace('{}', () => value);
   }
 
+  // French punctuation must not start a line: keep it with the word before it.
+  function typeset(text) {
+    return language === 'fr' ? text.replace(/ (?=[:;?!»])/g, '\u00a0').replace(/« /g, '«\u00a0') : text;
+  }
+
   // Keep status messages bound to the event that produced them during a language switch.
   function status(element, format) {
     liveText.set(element, format);
@@ -24,7 +29,7 @@
       const original = child.data;
       const key = original.trim();
       if (Object.hasOwn(english, key)) {
-        bindings.push(() => { child.data = original.replace(key, () => t(key)); });
+        bindings.push(() => { child.data = original.replace(key, () => typeset(t(key))); });
       }
     }
     for (const attribute of ['aria-label', 'placeholder', 'title', 'alt', 'content']) {

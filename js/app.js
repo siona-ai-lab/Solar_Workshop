@@ -771,6 +771,14 @@
     })) terrain.retry(kind, object.id);
   });
 
+  // « ? » buttons unfold the longer explanation placed right after their short line.
+  document.addEventListener('click', (event) => {
+    const button = event.target.closest?.('.help-button');
+    if (!button) return;
+    const open = button.getAttribute('aria-expanded') !== 'true';
+    button.setAttribute('aria-expanded', String(open));
+    $(button.getAttribute('aria-controls')).hidden = !open;
+  });
   function openHelp() { $('help-dialog').showModal(); }
   $('help-open').addEventListener('click', openHelp);
   $('help-empty').addEventListener('click', openHelp);

@@ -72,7 +72,7 @@
       status.textContent = !last ? translate('Calcul des directions…')
         : last.error ? translate('Complétez l’inclinaison, la hauteur et l’altitude du champ pour afficher les directions.')
         : translate('Direction du reflet central pendant l’année ') + last.year +
-          translate(', vue depuis le centre du champ : nord en haut, zénith au centre, horizon en trait clair. La bande orange est large de l’ouverture du faisceau et du disque solaire ; pour un observateur proche, la taille du champ l’élargit encore. C’est un repérage sans masques ni durées : le calcul annuel donne le verdict.');
+          '.';
     }
     function update() {
       if (!details.open || !project) return;
