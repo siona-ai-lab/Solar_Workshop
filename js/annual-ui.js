@@ -93,8 +93,11 @@
       const label = document.createElement('span'); label.textContent = row.risk.label;
       badge.append(icon, label); td.append(badge);
       td.title = row.risk.reasons.join(' ');
-      if (row.partial) {
-        const note = document.createElement('small'); note.className = 'decision-partial'; note.textContent = translate('Bilan partiel*'); td.append(note);
+      // « À compléter » already says that data is missing. A certain « Critique »
+      // with missing data points to the details listed under the table.
+      if (row.uncertaintyIncluded || (row.partial && row.risk.level !== 'indeterminate')) {
+        const note = document.createElement('small'); note.className = 'decision-partial';
+        note.textContent = translate(row.uncertaintyIncluded ? 'Incertitudes comprises*' : 'Données à vérifier'); td.append(note);
       }
       return td;
     }
@@ -104,9 +107,10 @@
       this.$('annual-results').hidden = false;
       this.$('annual-progress-wrap').hidden = true;
       const partial = this.summary.rows.filter((row) => row.partial).length;
+      const uncertain = this.summary.rows.filter((row) => row.uncertaintyIncluded).length;
       setStatus(this.$('annual-status'), () => translate('Résultats ') + r.year + ' · ' + translate('Points d’observation : ') + r.observers.length +
-        (partial ? ' · ' + translate('Bilans partiels : ') + partial : '') + '.');
-      this.$('annual-partial-note').hidden = partial === 0;
+        (uncertain ? ' · ' + translate('dont avec incertitudes : ') + uncertain : '') + '.');
+      this.$('annual-partial-note').hidden = uncertain === 0;
       const angle = this.summary.doubleGlareDeg, note = this.$('annual-angle-note');
       setStatus(note, () => translate('Angle de double éblouissement : ') + angle + translate(angle === 20 ? '° (repère Swissolar).'
         : angle === 0 ? '°, aucun reflet n’est exclu.' : '°, plus prudent que le repère Swissolar de 20° : moins de temps est exclu.'));

@@ -246,6 +246,7 @@ test('synthèse : union réelle du moteur, correspondance par ID et périodes in
   assert.deepEqual(first.timing.counts, [0, 1, 0]);
   assert.equal(first.timing.unknownHours, 0.5); // Inconnu couvert par une réflexion certaine soustrait.
   assert.equal(first.partial, true);
+  assert.equal(first.uncertaintyIncluded, true);
   assert.equal(first.timing.upperHours, 1.5);
   assert.equal(first.risk.level, 'low');
   assert.deepEqual(first.issues, ['Ouest : Horizon inconnu']);
@@ -253,6 +254,8 @@ test('synthèse : union réelle du moteur, correspondance par ID et périodes in
   assert.equal(summary.rows[1].risk.level, 'low');
   assert.equal(summary.rows[2].timing.hours, null);
   assert.equal(summary.rows[2].risk.level, 'indeterminate');
+  // Ni un bilan complet ni « À compléter » ne portent la mention « Incertitudes comprises ».
+  assert.deepEqual(summary.rows.slice(1).map(r => r.uncertaintyIncluded), [false, false]);
   assert.deepEqual({ project, result }, before);
 });
 
@@ -265,6 +268,7 @@ test('un couple hors domaine sur toute la période ne fournit pas de maximum pru
   assert.equal(row.risk.level, 'indeterminate');
   assert.equal(row.timing.upperHours, null);
   assert.equal(row.partial, true);
+  assert.equal(row.uncertaintyIncluded, false);
 });
 
 test('CSV : colonnes décisionnelles, nombres, inconnus, échappement et formules neutralisées', () => {

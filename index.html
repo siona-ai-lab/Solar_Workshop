@@ -8,30 +8,30 @@
   <title>Atelier solaire · Siona AI</title>
   <link rel="icon" href="assets/sun.svg" type="image/svg+xml">
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
-  <link rel="stylesheet" href="css/styles.css?v=instant-1.9-b">
-  <script defer src="js/english.js?v=instant-1.9-b"></script>
-  <script defer src="js/i18n.js?v=instant-1.9-b"></script>
+  <link rel="stylesheet" href="css/styles.css?v=instant-1.9-c">
+  <script defer src="js/english.js?v=instant-1.9-c"></script>
+  <script defer src="js/i18n.js?v=instant-1.9-c"></script>
   <script defer src="vendor/leaflet/leaflet.js"></script>
-  <script defer src="js/geometry.js?v=instant-1.9-b"></script>
-  <script defer src="js/project.js?v=instant-1.9-b"></script>
-  <script defer src="js/terrain.js?v=instant-1.9-b"></script>
-  <script defer src="js/solar/building-domain.js?v=instant-1.9-b"></script>
-  <script defer src="js/solar/building-mask.js?v=instant-1.9-b"></script>
-  <script defer src="js/building-ui.js?v=instant-1.9-b"></script>
-  <script defer src="js/solar/relief.js?v=instant-1.9-b"></script>
-  <script defer src="js/relief-ui.js?v=instant-1.9-b"></script>
-  <script defer src="js/zones-ui.js?v=instant-1.9-b"></script>
-  <script defer src="js/directions-ui.js?v=instant-1.9-b"></script>
-  <script defer src="js/solar/sun.js?v=instant-1.9-b"></script>
-  <script defer src="js/solar/reflection.js?v=instant-1.9-b"></script>
-  <script defer src="js/solar/zones.js?v=instant-1.9-b"></script>
-  <script defer src="js/solar/directions.js?v=instant-1.9-b"></script>
-  <script defer src="js/solar/assessment.js?v=instant-1.9-b"></script>
-  <script defer src="js/solar/annual.js?v=instant-1.9-b"></script>
-  <script defer src="js/solar/annual-runner.js?v=instant-1.9-b"></script>
-  <script defer src="js/annual-ui.js?v=instant-1.9-b"></script>
-  <script defer src="js/map-editor.js?v=instant-1.9-b"></script>
-  <script defer src="js/app.js?v=instant-1.9-b"></script>
+  <script defer src="js/geometry.js?v=instant-1.9-c"></script>
+  <script defer src="js/project.js?v=instant-1.9-c"></script>
+  <script defer src="js/terrain.js?v=instant-1.9-c"></script>
+  <script defer src="js/solar/building-domain.js?v=instant-1.9-c"></script>
+  <script defer src="js/solar/building-mask.js?v=instant-1.9-c"></script>
+  <script defer src="js/building-ui.js?v=instant-1.9-c"></script>
+  <script defer src="js/solar/relief.js?v=instant-1.9-c"></script>
+  <script defer src="js/relief-ui.js?v=instant-1.9-c"></script>
+  <script defer src="js/zones-ui.js?v=instant-1.9-c"></script>
+  <script defer src="js/directions-ui.js?v=instant-1.9-c"></script>
+  <script defer src="js/solar/sun.js?v=instant-1.9-c"></script>
+  <script defer src="js/solar/reflection.js?v=instant-1.9-c"></script>
+  <script defer src="js/solar/zones.js?v=instant-1.9-c"></script>
+  <script defer src="js/solar/directions.js?v=instant-1.9-c"></script>
+  <script defer src="js/solar/assessment.js?v=instant-1.9-c"></script>
+  <script defer src="js/solar/annual.js?v=instant-1.9-c"></script>
+  <script defer src="js/solar/annual-runner.js?v=instant-1.9-c"></script>
+  <script defer src="js/annual-ui.js?v=instant-1.9-c"></script>
+  <script defer src="js/map-editor.js?v=instant-1.9-c"></script>
+  <script defer src="js/app.js?v=instant-1.9-c"></script>
 </head>
 <body>
   <a class="skip-link" href="#draw-field">Aller à l’éditeur</a>
@@ -159,7 +159,7 @@
         </table>
       </div>
       <p class="decision-note">Les valeurs en orange sont à examiner. L’indicateur de risque se fonde sur les durées. Avec plusieurs champs, le tableau donne la surface totale, la distance la plus courte, et le rapport et l’angle les plus grands, calculés champ par champ.</p>
-      <p id="annual-partial-note" class="decision-note decision-incomplete-note" hidden>* Bilan partiel : certaines heures n’ont pas pu être tranchées. Quand c’est possible, l’indicateur retient le risque le plus élevé compatible avec ces heures, d’après les seuils annuels et journaliers.</p>
+      <p id="annual-partial-note" class="decision-note decision-incomplete-note" hidden>* Incertitudes comprises : certaines heures n’ont pas pu être tranchées. L’indicateur en tient compte et retient le cas le plus défavorable.</p>
       <p class="decision-note">Ces repères aident à juger ; ce ne sont pas des limites réglementaires. L’évaluation ne tient compte ni de la météo ni de l’intensité. Le double éblouissement est affiché à part et ne compte pas dans l’indicateur, sauf si les masques montrent que le Soleil est caché pour l’observateur. Quand on ne peut pas trancher, ces heures sont indéterminées.</p>
       <p id="annual-angle-note" class="decision-note"></p>
       <div class="annual-exports">

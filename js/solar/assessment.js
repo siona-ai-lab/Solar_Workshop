@@ -121,6 +121,8 @@
         const time = timing(result.observers.find((o) => o.observerId === observer.id), !skipped);
         return { observerId: observer.id, name: observer.name, geometry: shape, timing: time,
           risk: risk(time, shape.complete), partial: !time.complete || !shape.complete,
+          // Every open hour is bounded, so the indicator already covers the worst case.
+          uncertaintyIncluded: !time.complete && time.bounded === true && shape.complete,
           issues: pairs.filter((p) => p.issue)
             .map((p) => (project.fields.find((f) => f.id === p.fieldId)?.name || p.fieldId) + translate(' : ') + translate(p.issue)) };
       }) };
