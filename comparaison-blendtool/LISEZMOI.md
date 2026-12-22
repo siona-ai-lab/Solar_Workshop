@@ -45,7 +45,7 @@ Les projets se trouvent dans `projets/` et s’ouvrent dans l’Atelier avec « 
 |---|---|---|---|---|
 | Maison coteau | 46.2219432, 7.3279875 | 4 m | 560 m | 187 m, azimut 304° |
 
-**Atelier, avec les altitudes du projet :** 5.5 h/an évaluées, 0.0 h/an de double éblouissement exclues (total 5.5 h/an), 55 jours avec reflet, au plus 7 min par jour, du 2026-01-01 au 2026-12-31.
+**Atelier, avec les altitudes du projet :** 3.0 h/an évaluées, 2.5 h/an de double éblouissement exclues (total 5.5 h/an), 55 jours avec reflet, au plus 7 min par jour, du 2026-01-01 au 2026-12-31.
 
 **Blendtool :** voir les résultats plus bas, calculés avec les altitudes de Blendtool.
 
@@ -142,6 +142,6 @@ Le calcul de Blendtool s’exécute dans le navigateur ; son code (fichier publi
 
 - dans Blendtool, la **longueur** est le côté parallèle au faîte et la **largeur** se mesure le long de la pente ; dans l’Atelier, la **longueur** est l’emprise **au sol** dans le sens de la pente ;
 - l’altitude du terrain du champ vient toujours de swissALTI3D dans Blendtool ;
-- le double éblouissement de Blendtool est une « boîte » (écart d’azimut **et** d’élévation inférieurs à 20°), celui de l’Atelier un cône de 20° : Blendtool en classe un peu plus.
+- le double éblouissement de Blendtool est une « boîte » (écart d’azimut **et** d’élévation inférieurs à 20°), autour du rayon réfléchi ; celui de l’Atelier est un angle de 20° mesuré depuis l’œil au point le plus brillant du champ (au centre du champ avant annual-1.11).
 
 **Conclusion.** Sur une même géométrie, les deux outils concordent sur le fond. L’Atelier compte un peu plus (environ +10 à +15 % sur les cas courants), surtout parce qu’il tient compte du disque solaire, ce qui va dans le sens de la prudence. Il évite en outre les reflets comptés derrière la face.

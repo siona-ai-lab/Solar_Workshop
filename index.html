@@ -8,30 +8,30 @@
   <title>Atelier solaire · Siona AI</title>
   <link rel="icon" href="assets/sun.svg" type="image/svg+xml">
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
-  <link rel="stylesheet" href="css/styles.css?v=instant-1.9-e">
-  <script defer src="js/english.js?v=instant-1.9-e"></script>
-  <script defer src="js/i18n.js?v=instant-1.9-e"></script>
+  <link rel="stylesheet" href="css/styles.css?v=instant-1.10-a">
+  <script defer src="js/english.js?v=instant-1.10-a"></script>
+  <script defer src="js/i18n.js?v=instant-1.10-a"></script>
   <script defer src="vendor/leaflet/leaflet.js"></script>
-  <script defer src="js/geometry.js?v=instant-1.9-e"></script>
-  <script defer src="js/project.js?v=instant-1.9-e"></script>
-  <script defer src="js/terrain.js?v=instant-1.9-e"></script>
-  <script defer src="js/solar/building-domain.js?v=instant-1.9-e"></script>
-  <script defer src="js/solar/building-mask.js?v=instant-1.9-e"></script>
-  <script defer src="js/building-ui.js?v=instant-1.9-e"></script>
-  <script defer src="js/solar/relief.js?v=instant-1.9-e"></script>
-  <script defer src="js/relief-ui.js?v=instant-1.9-e"></script>
-  <script defer src="js/zones-ui.js?v=instant-1.9-e"></script>
-  <script defer src="js/directions-ui.js?v=instant-1.9-e"></script>
-  <script defer src="js/solar/sun.js?v=instant-1.9-e"></script>
-  <script defer src="js/solar/reflection.js?v=instant-1.9-e"></script>
-  <script defer src="js/solar/zones.js?v=instant-1.9-e"></script>
-  <script defer src="js/solar/directions.js?v=instant-1.9-e"></script>
-  <script defer src="js/solar/assessment.js?v=instant-1.9-e"></script>
-  <script defer src="js/solar/annual.js?v=instant-1.9-e"></script>
-  <script defer src="js/solar/annual-runner.js?v=instant-1.9-e"></script>
-  <script defer src="js/annual-ui.js?v=instant-1.9-e"></script>
-  <script defer src="js/map-editor.js?v=instant-1.9-e"></script>
-  <script defer src="js/app.js?v=instant-1.9-e"></script>
+  <script defer src="js/geometry.js?v=instant-1.10-a"></script>
+  <script defer src="js/project.js?v=instant-1.10-a"></script>
+  <script defer src="js/terrain.js?v=instant-1.10-a"></script>
+  <script defer src="js/solar/building-domain.js?v=instant-1.10-a"></script>
+  <script defer src="js/solar/building-mask.js?v=instant-1.10-a"></script>
+  <script defer src="js/building-ui.js?v=instant-1.10-a"></script>
+  <script defer src="js/solar/relief.js?v=instant-1.10-a"></script>
+  <script defer src="js/relief-ui.js?v=instant-1.10-a"></script>
+  <script defer src="js/zones-ui.js?v=instant-1.10-a"></script>
+  <script defer src="js/directions-ui.js?v=instant-1.10-a"></script>
+  <script defer src="js/solar/sun.js?v=instant-1.10-a"></script>
+  <script defer src="js/solar/reflection.js?v=instant-1.10-a"></script>
+  <script defer src="js/solar/zones.js?v=instant-1.10-a"></script>
+  <script defer src="js/solar/directions.js?v=instant-1.10-a"></script>
+  <script defer src="js/solar/assessment.js?v=instant-1.10-a"></script>
+  <script defer src="js/solar/annual.js?v=instant-1.10-a"></script>
+  <script defer src="js/solar/annual-runner.js?v=instant-1.10-a"></script>
+  <script defer src="js/annual-ui.js?v=instant-1.10-a"></script>
+  <script defer src="js/map-editor.js?v=instant-1.10-a"></script>
+  <script defer src="js/app.js?v=instant-1.10-a"></script>
 </head>
 <body>
   <a class="skip-link" href="#draw-field">Aller à l’éditeur</a>
@@ -134,7 +134,7 @@
     </form>
     <p id="relief-notice" hidden><span id="relief-status" role="status" hidden></span> <button id="retry-relief" type="button" hidden>Réessayer</button></p>
     <p id="time-error" class="form-error" role="alert" hidden></p>
-    <p class="simulation-assumptions help-line">Reflets possibles, sans météo, végétation ni intensité. <button type="button" class="help-button" aria-expanded="false" aria-controls="help-instant" aria-label="Aide : hypothèses du calcul">?</button></p><div id="help-instant" class="help-text" hidden><p>Le relief et les bâtiments ne comptent que si vous les activez sur la carte. Le Soleil doit être au-dessus de l’horizon (0°, sans réfraction) et devant le panneau.</p><p>Un reflet vu à moins de 20° du Soleil (repère Swissolar, réglable dans l’étude annuelle) n’est pas compté : l’observateur est déjà ébloui par le Soleil lui-même. Avec les masques, cette exclusion demande de prouver que l’observateur voit le Soleil. S’il est caché, le reflet compte ; si on ne peut pas trancher, il reste indéterminé.</p><p>Le champ et l’observateur doivent être à moins de 2 km l’un de l’autre, et toutes les altitudes en LN02.</p></div>
+    <p class="simulation-assumptions help-line">Reflets possibles, sans météo, végétation ni intensité. <button type="button" class="help-button" aria-expanded="false" aria-controls="help-instant" aria-label="Aide : hypothèses du calcul">?</button></p><div id="help-instant" class="help-text" hidden><p>Le relief et les bâtiments ne comptent que si vous les activez sur la carte. Le Soleil doit être au-dessus de l’horizon (0°, sans réfraction) et devant le panneau.</p><p>Un reflet vu à moins de 20° du Soleil (repère Swissolar, réglable dans l’étude annuelle) n’est pas compté : l’observateur est déjà ébloui par le Soleil lui-même. L’angle est mesuré depuis son œil, au point le plus brillant du champ. Avec les masques, cette exclusion demande de prouver que l’observateur voit le Soleil. S’il est caché, le reflet compte ; si on ne peut pas trancher, il reste indéterminé.</p><p>Le champ et l’observateur doivent être à moins de 2 km l’un de l’autre, et toutes les altitudes en LN02.</p></div>
     <p id="calculation-status" role="status">Complétez les surfaces et les points d’observation, puis lancez le calcul.</p>
     <div id="calculation-results" hidden>
       <div id="sun-summary" class="sun-summary"></div>
@@ -150,7 +150,7 @@
       <button id="annual-start" type="submit" class="button primary">Calculer l’année</button>
       <button id="annual-cancel" type="button" class="button secondary" hidden>Annuler le calcul annuel</button>
     </form>
-    <p class="simulation-assumptions help-line">Les reflets simultanés ne comptent qu’une fois. Le double éblouissement est affiché à part. <button type="button" class="help-button" aria-expanded="false" aria-controls="help-annual" aria-label="Aide : calcul des durées">?</button></p><div id="help-annual" class="help-text" hidden><p>Les durées sont cumulées par jour et par observateur. Le relief et les bâtiments ne comptent que si vous les activez sur la carte. L’horizon est à 0° et la réfraction est ignorée.</p><p>Un reflet vu à moins de l’angle choisi du Soleil (20° par défaut selon Swissolar ; 0° pour ne rien exclure) est du double éblouissement : il ne compte pas dans les durées. Avec les masques, il faut prouver que l’observateur voit le Soleil pour l’exclure. S’il est caché, le reflet compte ; si on ne peut pas trancher, il reste indéterminé.</p></div>
+    <p class="simulation-assumptions help-line">Les reflets simultanés ne comptent qu’une fois. Le double éblouissement est affiché à part. <button type="button" class="help-button" aria-expanded="false" aria-controls="help-annual" aria-label="Aide : calcul des durées">?</button></p><div id="help-annual" class="help-text" hidden><p>Les durées sont cumulées par jour et par observateur. Le relief et les bâtiments ne comptent que si vous les activez sur la carte. L’horizon est à 0° et la réfraction est ignorée.</p><p>Un reflet vu à moins de l’angle choisi du Soleil (20° par défaut selon Swissolar ; 0° pour ne rien exclure) est du double éblouissement : il ne compte pas dans les durées. L’angle est mesuré depuis l’œil de l’observateur, au point le plus brillant du champ. Avec les masques, il faut prouver que l’observateur voit le Soleil pour l’exclure. S’il est caché, le reflet compte ; si on ne peut pas trancher, il reste indéterminé.</p></div>
     <div id="annual-progress-wrap" class="annual-progress-wrap" hidden><label class="sr-only" for="annual-progress">Progression du calcul annuel</label><progress id="annual-progress" max="1" value="0"></progress><span id="annual-progress-text">0 %</span></div>
     <p id="annual-status" role="status">Ajoutez au moins un champ et un point d’observation, puis lancez l’étude annuelle.</p>
     <div id="annual-results" hidden>

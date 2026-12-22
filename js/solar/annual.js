@@ -5,7 +5,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function (Sun, Reflection) {
   'use strict';
   const translate = globalThis.SolarI18n?.t || ((key) => key);
-  const VERSION = 'annual-1.10';
+  const VERSION = 'annual-1.11';
   const STEP_MS = 60000, TOLERANCE_MS = 1000;
   const state = (value) => ['potential', 'double', 'clear'].includes(value.status) ? value.status : 'unknown';
   const sample = value => state(value) === 'unknown' ? 'unknown:' + (value.message || '') : value.status;
@@ -77,7 +77,7 @@
     // A confirmed potential reflection takes precedence over another field's uncertainty.
     const unknown = subtract(union(pairs.flatMap((p) => p.unknown)), potential);
     // Double glare is excluded from the evaluation. Report only the time when
-    // no other field already reflects outside the 20° cone around the Sun.
+    // no other field already reflects outside the double-glare angle around the Sun.
     const double = subtract(union(pairs.flatMap((p) => p.double || [])), potential);
     const hitDaily = daily(potential, days), unknownDaily = daily(unknown, days), doubleDaily = daily(double, days);
     const rows = days.map((day, i) => ({ date: day.date, potentialMinutes: hitDaily[i], unknownMinutes: unknownDaily[i], doubleMinutes: doubleDaily[i] }));

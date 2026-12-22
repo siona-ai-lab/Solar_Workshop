@@ -6,7 +6,7 @@
   else root.SolarReflection = factory(root.SolarGeometry, root.SolarSun, root.SolarBuildingMask, root.SolarRelief);
 })(typeof globalThis !== 'undefined' ? globalThis : this, function (Geometry, Sun, Mask, Relief) {
   'use strict';
-  const VERSION = 'instant-1.9';
+  const VERSION = 'instant-1.10';
   const D = Math.PI / 180;
   const dot = (a, b) => a.reduce((sum, x, i) => sum + x * b[i], 0);
   const add = (a, b) => a.map((v, i) => v + b[i]);
@@ -176,14 +176,16 @@
       const reaches = visibleDiskReachesObserver(panel, target, beamSpreadDeg * D / 2, sun);
       return { status: reaches ? 'potential' : 'clear', message: reaches
         ? 'Réflexion potentielle depuis la partie visible du disque solaire.'
-        : 'Partie visible du disque solaire hors faisceau pour cet observateur.' };
+        : 'Partie visible du disque solaire hors faisceau pour cet observateur.', point: closest.point };
     }
     return { status: hit ? 'potential' : 'clear', message: hit ? 'Réflexion potentielle' : 'Hors du faisceau modélisé', separationDeg, halfAngleDeg, reflected, target, point: closest.point };
   }
-  // Double glare (Swissolar 20°, adjustable from 0 to 20° per project): the
-  // observer sees the field centre within this angle of the direct Sun.
-  // 0° disables the exclusion. Without masks, this is Blendtool's rule: the
-  // Sun is assumed visible. With masks, the Sun seen from the observer's eye
+  // Double glare (Swissolar 20°, adjustable from 0 to 20° per project): seen
+  // from the eye, the direct Sun and the glaring ray are within this angle.
+  // The glaring ray comes from the brightest point: the point of the field
+  // closest to the mirror direction, not the field centre, which can be many
+  // degrees away on a large nearby field. 0° disables the exclusion. Without
+  // masks, the Sun is assumed visible, as in Blendtool. With masks, the Sun seen from the observer's eye
   // must be proven visible (excluded) or hidden (counted); otherwise the
   // reflection stays indeterminate, so missing data never reassures.
   // A reflection the masks leave open (it may or may not reach the eye) is
@@ -191,15 +193,23 @@
   // exists and is double glare, or it does not exist. Both are not counted.
   const DOUBLE_GLARE_DEG = 20;
   function doubleGlareDeg(project) { return project?.simulation?.doubleGlareDeg ?? DOUBLE_GLARE_DEG; }
-  function doubleGlare(target, sun, limitDeg) {
-    return limitDeg > 0 && dot(scale(target, -1 / norm(target)), sun.vector) > Math.cos(limitDeg * D);
+  function brightestPoint(prepared, sun, result) {
+    // The masks keep only the parts of the field the eye may see.
+    if (!prepared.visible?.length) return result.point;
+    const { panel, target } = prepared, reflected = reflect(sun.vector, panel.normal);
+    return prepared.visible.map((patch) => closestDirection(patch, panel.normal, target, reflected))
+      .reduce((best, next) => next.angleRad < best.angleRad ? next : best).point;
+  }
+  function doubleGlare(prepared, sun, result) {
+    const limitDeg = prepared.doubleGlareDeg ?? DOUBLE_GLARE_DEG;
+    return limitDeg > 0 && angle(sub(brightestPoint(prepared, sun, result), prepared.target), sun.vector) < limitDeg * D;
   }
   function evaluatePair(prepared, sun, fast = false) {
     const result = unmaskedPair(prepared, sun, fast);
     if (result.status !== 'potential') return result;
     const masked = prepared.mask || prepared.relief
       ? Mask.filter(prepared, sun, { reflect, angle, closest: closestDirection }, Relief) || result : result;
-    if (masked.status === 'clear' || !doubleGlare(prepared.target, sun, prepared.doubleGlareDeg ?? DOUBLE_GLARE_DEG)) return masked;
+    if (masked.status === 'clear' || !doubleGlare(prepared, sun, result)) return masked;
     const double = { ...result, status: 'double', message: 'Double éblouissement : reflet trop proche du Soleil direct, exclu de l’évaluation.' };
     if (!prepared.mask && !prepared.relief) return double;
     if (masked.status === 'indeterminate') {

@@ -121,7 +121,7 @@ test('optimisation angulaire conservatrice comparée au moteur instantané, proc
 test('année réelle multi-champs : couverture 525600 minutes, sommes cohérentes et fusion effective', () => {
   const r=reference(), o=r.observers[0]; assert.equal(r.samples,525600); assert.equal(r.observers.length,1);
   assert.ok(r.refinements>0); assert.equal(r.pairs.length,2);
-  near(o.lowerBoundMinutes / 60, 329.44, 0.01); assert.equal(o.unknownMinutes,0); assert.equal(o.complete,true);
+  near(o.lowerBoundMinutes / 60, 329.29, 0.01); assert.equal(o.unknownMinutes,0); assert.equal(o.complete,true);
   near(o.days.reduce((s,d)=>s+d.potentialMinutes,0),o.lowerBoundMinutes);
   near(o.days.reduce((s,d)=>s+d.unknownMinutes,0),o.unknownMinutes);
   assert.ok(o.lowerBoundMinutes <= r.pairs.reduce((s,p)=>s+A.duration(p.potential),0));
@@ -258,7 +258,8 @@ test('le masque du relief classe les reflets non vérifiables comme indétermin�
   project.simulation.relief = true;
   const withoutData = finish(A.run(project, 2026));
   const baseline = reference();
-  assert.deepEqual(withoutData.pairs.map(p => p.unknown), baseline.pairs.map(p => p.potential));
+  // Without relief data the Sun is not proven visible: double glare stays open too.
+  assert.deepEqual(withoutData.pairs.map(p => p.unknown), baseline.pairs.map(p => A.union([...p.potential, ...p.double])));
   assert.ok(withoutData.observers.every(observer => observer.lowerBoundMinutes === 0));
   assert.match(A.csv(withoutData, 'summary'), /edition_relief.*horizon_relief_km/);
   for (const pair of withoutData.pairs.filter(pair => pair.unknown.length)) {

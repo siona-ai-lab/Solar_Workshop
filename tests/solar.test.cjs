@@ -273,6 +273,45 @@ test('double éblouissement : reflet à moins de 20° du Soleil direct, vu depui
   assert.equal(R.DOUBLE_GLARE_DEG, 20);
 });
 
+test('double éblouissement : mesuré au point le plus brillant, pas au centre d’un grand champ proche', () => {
+  const panel = { normal:[0,0,1], corners:[[-30,-2,0],[30,-2,0],[30,2,0],[-30,2,0]] };
+  // The mirror image of the Sun sits at x = glint: seen from the eye, it is 2 × elevation from the Sun.
+  const at = (elevationDeg, glint) => {
+    const e = elevationDeg * D, sun = { vector:[-Math.cos(e),0,Math.sin(e)], elevationDeg, radiusDeg:0.26 };
+    const target = [40,0,(40-glint)*Math.tan(e)];
+    const centreDeg = angle(target.map(x=>-x), sun.vector) / D;
+    return { status: R.evaluatePair({ panel, target, beamSpreadDeg:5 }, sun).status, centreDeg };
+  };
+  const far = at(9.5, -25); // 19° at the glint
+  assert.ok(far.centreDeg > 24); assert.equal(far.status, 'double');
+  const close = at(10.5, 25); // 21° at the glint
+  assert.ok(close.centreDeg < 15); assert.equal(close.status, 'potential');
+});
+
+test('double éblouissement : comparaison annuelle avec une recherche indépendante du point brillant', () => {
+  // Dense grid on the panel, no use of closestDirection.
+  const f = { ...field(), azimuthDeg:17.5, inclinationDeg:15, widthM:27, lengthM:9.2, heightM:9 };
+  const o = { ...P.createObserver(G.offset(f.center, -31, 78)), heightM:4.5, terrainAltitudeM:503 };
+  const panel = R.surface(f), prepared = R.preparePair(f, o, panel), [a,b,,d] = panel.corners, grid = [];
+  for (let i = 0; i <= 80; i++) for (let j = 0; j <= 40; j++) grid.push(a.map((x,k) => x + (b[k]-x)*i/80 + (d[k]-x)*j/40));
+  const seen = { double:0, potential:0 };
+  for (let t = Date.parse('2026-01-01T00:00Z'); t < Date.parse('2027-01-01T00:00Z'); t += 11 * 60000) {
+    const sun = S.position(t, f.center), status = R.evaluatePair(prepared, sun).status;
+    if (!(status in seen)) continue;
+    const reflected = R.reflect(sun.vector, panel.normal);
+    let best = Infinity, point;
+    for (const p of grid) {
+      const off = angle(prepared.target.map((x,k) => x-p[k]), reflected);
+      if (off < best) { best = off; point = p; }
+    }
+    const separation = angle(point.map((x,k) => x-prepared.target[k]), sun.vector) / D;
+    if (Math.abs(separation - 20) < 0.5) continue; // grid resolution
+    assert.equal(status, separation < 20 ? 'double' : 'potential', new Date(t).toISOString());
+    seen[status]++;
+  }
+  assert.ok(seen.double > 50 && seen.potential > 20, JSON.stringify(seen));
+});
+
 test('angle de double éblouissement réglable : 0 à 20°, absent = 20°, inclus dans la signature', () => {
   const panel = { normal:[0,0,1], corners:[[-2,-2,0],[2,-2,0],[2,2,0],[-2,2,0]] };
   const at = (elevationDeg, doubleGlareDeg) => {

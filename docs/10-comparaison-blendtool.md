@@ -23,7 +23,7 @@ Blendtool ne vérifie pas de quel côté du plan du panneau se trouve l’observ
 
 - **Dimensions.** Dans Blendtool, la *longueur* est le côté parallèle au faîte et la *largeur* se mesure le long de la pente. Dans l’Atelier, la *largeur* est le côté horizontal et la *longueur* l’emprise **au sol** dans le sens de la pente : largeur Blendtool = longueur Atelier ÷ cos(inclinaison).
 - **Altitude du champ.** Blendtool prend toujours l’altitude du terrain swissALTI3D au centre du champ, même si un token en indique une autre. Utilisez la même altitude dans l’Atelier.
-- **Double éblouissement.** Blendtool l’applique lorsque l’écart d’azimut **et** l’écart d’élévation au Soleil sont tous deux inférieurs à l’angle choisi ; l’Atelier utilise un cône de cet angle. Blendtool en classe donc un peu plus.
+- **Double éblouissement.** Blendtool compare le Soleil à la direction du rayon réfléchi, et demande que l’écart d’azimut **et** l’écart d’élévation soient tous deux inférieurs à l’angle choisi. L’Atelier mesure un vrai angle, depuis l’œil, entre le Soleil et le point le plus brillant du champ. Les deux directions diffèrent d’environ 3° au maximum pour un faisceau de 5°. Le tableau de Blendtool **inclut** le double éblouissement dans ses durées ; l’Atelier l’affiche à part. Comparez donc les totaux.
 - **Inclinaison.** L’Atelier accepte 0 à 85° ; Blendtool va jusqu’à 90°.
 
 ## Portée

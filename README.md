@@ -97,7 +97,7 @@ L’étude couvre les années 1902 à 2099. Le calcul avance minute par minute, 
 
 **Ce que le calcul ne fait pas.** Il ignore la météo et l’intensité des reflets. Il ne conclut pas à une conformité.
 
-**Double éblouissement.** Comme dans Blendtool, un reflet vu à moins de 20° du Soleil direct n’est pas compté (repère Swissolar). Sa durée est affichée à part. L’angle se règle de 0 à 20° dans l’étude annuelle.
+**Double éblouissement.** Un reflet vu à moins de 20° du Soleil direct n’est pas compté (repère Swissolar). L’angle est mesuré depuis l’œil de l’observateur, entre le Soleil et le point le plus brillant du champ. Sa durée est affichée à part. L’angle se règle de 0 à 20° dans l’étude annuelle.
 
 **Masques.** Les masques des bâtiments et du relief sont facultatifs. Quand ils sont activés, un reflet n’est exclu pour double éblouissement que s’il est prouvé que l’observateur voit le Soleil. Si le Soleil est caché, le reflet compte. Si les données ne suffisent pas pour trancher, il reste indéterminé.
 

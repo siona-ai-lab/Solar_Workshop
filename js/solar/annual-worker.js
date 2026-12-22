@@ -1,5 +1,5 @@
 'use strict';
-importScripts('../geometry.js?v=annual-1.10-b', '../project.js?v=annual-1.10-b', '../terrain.js?v=annual-1.10-b', 'building-mask.js?v=annual-1.10-b', 'relief.js?v=annual-1.10-b', 'sun.js?v=annual-1.10-b', 'reflection.js?v=annual-1.10-b', 'annual.js?v=annual-1.10-b');
+importScripts('../geometry.js?v=annual-1.11-a', '../project.js?v=annual-1.11-a', '../terrain.js?v=annual-1.11-a', 'building-mask.js?v=annual-1.11-a', 'relief.js?v=annual-1.11-a', 'sun.js?v=annual-1.11-a', 'reflection.js?v=annual-1.11-a', 'annual.js?v=annual-1.11-a');
 self.onmessage = ({ data }) => {
   const { id, project, year } = data;
   try {

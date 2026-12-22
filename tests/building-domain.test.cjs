@@ -95,6 +95,22 @@ test('double éblouissement : un bâtiment qui cache le Soleil à l’observateu
   assert.equal(evaluate({groups:[{low,high,tris:[edge]}],complete:true,eyeCoverage:{o:true},width:4,length:4,az:0}).status,'double');
 });
 
+test('double éblouissement : le point brillant est cherché dans la partie du champ encore visible',()=>{
+  const R=require('../js/solar/reflection');
+  const panel={normal:[0,0,1],corners:[[-30,-2,0],[5,-2,0],[5,2,0],[-30,2,0]]};
+  const e=9.5*Math.PI/180, sun={vector:[-Math.cos(e),0,Math.sin(e)],elevationDeg:9.5,radiusDeg:0.26};
+  const target=[40,0,65*Math.tan(e)]; // image du Soleil en x = -25, à 19° du Soleil
+  // Mur en x = 31 : il cache à l'œil les points x < -5, sans cacher le Soleil.
+  function maskAt(y){
+    const base=target[2]*36/45,tri=[[31,y-400,base],[31,y+400,base],[31,y,base+3]];
+    return {groups:[{low:[31,y-400,base],high:[31,y+400,base+3],tris:[tri]}],complete:true,eyeCoverage:{o:true},width:60,length:4,az:0};
+  }
+  const evaluate=mask=>R.evaluatePair({panel,target,beamSpreadDeg:17,mask,observerId:'o'},sun).status;
+  assert.equal(evaluate(null),'double');
+  assert.equal(evaluate(maskAt(1000)),'double');
+  assert.equal(evaluate(maskAt(0)),'potential'); // premier point visible à plus de 20°
+});
+
 test('double éblouissement : sans données autour de l’œil, le reflet reste indéterminé',()=>{
   const R=require('../js/solar/reflection');
   const panel={normal:[0,0,1],corners:[[-2,-2,0],[2,-2,0],[2,2,0],[-2,2,0]]};
