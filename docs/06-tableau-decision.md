@@ -1,4 +1,4 @@
-# Tableau de décision — decision-1.4
+# Tableau de décision — decision-1.5
 
 Livraison du 27 octobre 2026. Cette synthèse remplace les anciens bilans, graphique mensuel et tableaux journaliers de la page annuelle. Une ligne correspond à un observateur. Le calcul physique et l’intégration temporelle `annual-1.0` ne changent pas. Les détails journaliers et horaires restent exportables.
 
@@ -62,7 +62,7 @@ Pour chaque jour, le total détecté fixe la borne basse et le total détecté a
 
 `js/solar/assessment.js` contient les fonctions pures de géométrie, comptage, décision et export. `js/annual-ui.js` vérifie la signature du projet et du résultat annuel avant la synthèse et avant le téléchargement. Les modifications du projet invalident le résultat et la synthèse ; les réponses tardives restent rejetées par le cycle existant.
 
-Le bouton principal exporte les colonnes du tableau, le statut partiel, les heures indéterminées, les bornes prudentes annuelle et quotidienne, les fourchettes de jours, les heures de double éblouissement exclues et l’angle utilisé, les motifs et les versions du moteur et de la synthèse. Les données manquantes restent vides dans le CSV. Format : UTF-8 avec BOM, séparateur point-virgule, champs entre guillemets, décimales avec point, noms échappés et préfixes de formule neutralisés. Les fichiers journaliers et horaires existants restent disponibles dans « Exports détaillés ».
+Le bouton principal exporte les colonnes du tableau, le statut partiel, les heures indéterminées, les bornes prudentes annuelle et quotidienne, les fourchettes de jours, les heures de double éblouissement exclues et l’angle utilisé, les motifs et les versions du moteur et de la synthèse. L’orientation des façades s’y ajoute si le projet en contient. Les données manquantes restent vides dans le CSV. Format : UTF-8 avec BOM, séparateur point-virgule, champs entre guillemets, décimales avec point, noms échappés et préfixes de formule neutralisés. Les fichiers journaliers et horaires existants restent disponibles dans « Exports détaillés ».
 
 ## Validation
 

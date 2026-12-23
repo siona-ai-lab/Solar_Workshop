@@ -55,6 +55,7 @@ Si vous avez déjà les données préparées, copiez les deux dossiers dans `.lo
 5. Nommez, dupliquez ou supprimez chaque champ. **Annuler** et **Rétablir** fonctionnent pendant toute la session. Les raccourcis `Ctrl/⌘ Z` et `Ctrl/⌘ Maj Z` marchent aussi, sauf dans un champ de saisie.
 6. Indiquez l’inclinaison, la hauteur au centre et l’élargissement total du faisceau (5° proposés par champ). La flèche montre le sens descendant de la pente. En Suisse, l’altitude du terrain (LN02) est recherchée automatiquement au centre du champ, et vous pouvez la modifier. Pour un ancien projet, confirmez ces conventions.
 7. Placez les observateurs sur la carte ou au centre, puis saisissez la hauteur du point observé. L’altitude du terrain est recherchée automatiquement et reste modifiable. Pour ajuster la position, déplacez le marqueur ou modifiez ses coordonnées.
+   Pour une fenêtre, choisissez **Fenêtre en façade** et indiquez l’orientation du mur (voir plus bas).
 8. Dans **Soleil et réflexions**, choisissez la date et l’heure suisses, puis cliquez sur **Calculer les réflexions**. Au changement d’heure, une heure qui n’existe pas est refusée. Si une heure existe deux fois, l’Atelier vous demande laquelle choisir. Si vous modifiez ensuite une donnée du calcul, les résultats sont effacés : relancez alors le calcul.
 9. Dans **Étude annuelle**, choisissez l’année et lancez le calcul, que vous pouvez annuler. Le tableau de décision donne une ligne par observateur et s’exporte en CSV. Les durées par jour et les plages horaires se trouvent sous **Exports détaillés**. Les périodes indéterminées restent séparées des reflets détectés.
 10. Exportez un fichier `.siona-solar.json`. Vous pourrez le rouvrir avec **Ouvrir un projet**.
@@ -107,6 +108,18 @@ Les résultats ne sont pas sauvegardés automatiquement. Conservez les CSV et le
 
 Pour aller plus loin : [méthode du calcul annuel](docs/05-calcul-annuel.md), [repères de décision](docs/06-tableau-decision.md) et [écarts avec Blendtool](docs/10-comparaison-blendtool.md).
 
+## Fenêtre en façade
+
+Par défaut, un observateur est un **Point libre** qui voit tout autour de lui. Avec **Fenêtre en façade**, il ne voit que devant son mur. L’orientation est la direction vers laquelle la fenêtre regarde : 180° pour une façade sud. Sur la carte, le trait est le mur et la pointe montre l’extérieur.
+
+- Les reflets venus de derrière le mur ne comptent pas.
+- Si le mur cache le Soleil, le reflet n’est pas du double éblouissement : il compte.
+- Une marge de 5° de chaque côté évite d’écarter un reflet à cause d’une orientation imprécise.
+
+La façade fonctionne sans les données de bâtiments. Si **Bâtiments 3D** est activé, l’Atelier propose l’orientation du mur le plus proche. Il signale aussi un point placé à l’intérieur d’un bâtiment et peut le mettre devant un mur. Vérifiez alors que c’est la bonne fenêtre. Tant que le point reste à l’intérieur, ses reflets possibles sont indéterminés.
+
+Le mur ne fait pas d’ombre aux autres observateurs. Les avant-toits et l’épaisseur du mur sont ignorés. Pour une pièce d’angle, placez un observateur par façade.
+
 ## Zones de reflets
 
 Le bouton **Zones de reflets** colore la carte jusqu’à 2 km autour des champs, sans placer d’observateur. Une case est orange si au moins un champ peut y renvoyer le Soleil pendant l’année choisie, à la hauteur des yeux indiquée. Sinon, elle est verte. Toute la case est testée, pas seulement son centre : elle n’est verte que si aucun de ses points ne peut recevoir de reflet.
@@ -147,6 +160,7 @@ js/project.js              Modèle v2, migration, validation et sérialisation
 js/terrain.js              Altitudes swisstopo, couverture et suivi des requêtes
 js/solar/sun.js            Position solaire et heure suisse
 js/solar/reflection.js     Surfaces 3D, réflexion et intersection finie
+js/solar/facade.js         Fenêtre en façade et mur 3D le plus proche
 js/solar/annual.js         Temps, intervalles, unions et exports CSV
 js/solar/annual-worker.js  Calcul annuel en arrière-plan
 js/solar/annual-runner.js  Annulation et repli découpé en mode fichier
@@ -160,6 +174,7 @@ tests/terrain.test.cjs      Projection, service, provenance et réponses tardive
 tests/intersections.test.cjs Tests de collisions et de poignées
 tests/solar.test.cjs        Cas physiques, migration, horaires et inconnus
 tests/annual.test.cjs       Intégration temporelle, unions, Worker et exports
+tests/facade.test.cjs       Champ et Soleil vus d’une façade, point dans un bâtiment
 tests/assessment.test.cjs   Seuils, géométrie, incertitudes et CSV décisionnel
 docs/05-calcul-annuel.md    Contrat, méthode et limites du calcul annuel
 docs/06-tableau-decision.md Repères et adaptation du tableau multi-champs

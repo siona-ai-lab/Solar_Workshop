@@ -178,7 +178,10 @@
       center: center(input.center, label),
       terrainAltitudeM: optionalNumber(input.terrainAltitudeM, label + translate(' : altitude du terrain'), LIMITS.minTerrainAltitudeM, LIMITS.maxTerrainAltitudeM),
       terrainAltitudeInfo: terrainInfo(input, label),
-      heightM: optionalNumber(input.heightM, label + translate(' : hauteur du point observé'), 0, LIMITS.maxHeightM)
+      heightM: optionalNumber(input.heightM, label + translate(' : hauteur du point observé'), 0, LIMITS.maxHeightM),
+      // Absent = free point that sees all around. Otherwise a window: outward direction of its wall.
+      ...(input.facadeAzimuthDeg === undefined || input.facadeAzimuthDeg === null ? {} : { facadeAzimuthDeg:
+        Geometry.normalizeAngle(number(input.facadeAzimuthDeg, label + translate(' : orientation de la façade'), -360, 360)) })
     };
   }
 

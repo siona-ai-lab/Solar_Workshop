@@ -1,4 +1,4 @@
-# Calcul annuel — annual-1.11
+# Calcul annuel — annual-1.12
 
 Livraison du 14 octobre 2026 : simulation annuelle, fusion entre champs, exécution annulable, restitution et exports. HTML/CSS/JS local, sans nouvelle dépendance. Le moteur physique reste celui de `04-calcul-instantane.md` ; aucune équivalence scientifique avec Blendtool n’est revendiquée.
 
@@ -56,7 +56,7 @@ Trois CSV UTF-8 avec BOM, séparateur `;`, champs entre guillemets et décimales
 - `daily` : tous les jours et tous les observateurs, y compris jours sans reflet détecté et périodes indéterminées ;
 - `intervals` : unions par observateur **et** périodes de chaque couple, distinguées par la colonne `portee` (`union` / `champ`). Les lignes de portées différentes ne doivent pas être additionnées. Débuts/fins UTC et suisses, durée et motifs statiques d’indétermination.
 
-Tous les exports portent la version du moteur et l’année. Le CSV journalier indique aussi le maximum prudent et le double éblouissement exclu en minutes ; le CSV par observateur l’indique en heures et le CSV des intervalles le marque par l’état `double`. Les exports détaillés conservent le pas en secondes ; le tableau porte la version de synthèse `decision-1.4`. Chaque export se termine par la colonne `angle_double_eblouissement_deg`, avant les colonnes de masques. L’ancienne API `SolarAnnual.csv(result, "summary")` reste disponible pour compatibilité mais n’est plus appelée par le bouton du tableau. Les noms sont échappés pour préserver CSV et texte. Les résultats restent en mémoire et ne sont pas inclus dans le JSON natif ; le projet conserve l’année choisie via `simulation.annualYear` et doit être recalculé à la réouverture. Un ancien v2 sans cette propriété reçoit par défaut l’année UTC de son instant, ramenée à 1902 si nécessaire.
+Tous les exports portent la version du moteur et l’année. Le CSV journalier indique aussi le maximum prudent et le double éblouissement exclu en minutes ; le CSV par observateur l’indique en heures et le CSV des intervalles le marque par l’état `double`. Les exports détaillés conservent le pas en secondes ; le tableau porte la version de synthèse `decision-1.5`. Chaque export se termine par la colonne `angle_double_eblouissement_deg`, avant les colonnes de façade et de masques. `orientation_facade_deg` n’apparaît que si au moins un observateur est une fenêtre en façade ; elle reste vide pour les points libres. L’ancienne API `SolarAnnual.csv(result, "summary")` reste disponible pour compatibilité mais n’est plus appelée par le bouton du tableau. Les noms sont échappés pour préserver CSV et texte. Les résultats restent en mémoire et ne sont pas inclus dans le JSON natif ; le projet conserve l’année choisie via `simulation.annualYear` et doit être recalculé à la réouverture. Un ancien v2 sans cette propriété reçoit par défaut l’année UTC de son instant, ramenée à 1902 si nécessaire.
 
 ## Validation et limites
 

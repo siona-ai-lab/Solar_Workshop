@@ -2,11 +2,11 @@
  * All numerical functions are independent of Leaflet and the DOM.
  */
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory(require('../geometry.js'), require('./sun.js'), require('./building-mask.js'), require('./relief.js'));
-  else root.SolarReflection = factory(root.SolarGeometry, root.SolarSun, root.SolarBuildingMask, root.SolarRelief);
-})(typeof globalThis !== 'undefined' ? globalThis : this, function (Geometry, Sun, Mask, Relief) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('../geometry.js'), require('./sun.js'), require('./building-mask.js'), require('./relief.js'), require('./facade.js'));
+  else root.SolarReflection = factory(root.SolarGeometry, root.SolarSun, root.SolarBuildingMask, root.SolarRelief, root.SolarFacade);
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (Geometry, Sun, Mask, Relief, Facade) {
   'use strict';
-  const VERSION = 'instant-1.10';
+  const VERSION = 'instant-1.11';
   const D = Math.PI / 180;
   const dot = (a, b) => a.reduce((sum, x, i) => sum + x * b[i], 0);
   const add = (a, b) => a.map((v, i) => v + b[i]);
@@ -153,14 +153,23 @@
     const target = local(field.center, observer.center, observer.terrainAltitudeM + observer.heightM - field.terrainAltitudeM - field.heightM);
     if (Math.hypot(target[0], target[1]) > 2000) return { status: 'unsupported', message: 'Distance supérieure à 2 km : hors du domaine de ce prototype.' };
     const front = dot(target, panel.normal);
-    if (Math.abs(front) < 0.001) return { status: 'indeterminate', message: 'Observateur dans le plan des panneaux (à 1 mm près).' };
-    if (front < 0) return { status: 'clear', message: 'Observateur derrière la face réfléchissante.' };
+    if (front <= -0.001) return { status: 'clear', message: 'Observateur derrière la face réfléchissante.' };
+    // A window only sees the half-space in front of its wall. The eye and the
+    // field share one local frame: over 2 km their norths differ by under 0.03°.
+    const facadeDeg = Facade.defined(observer) ? observer.facadeAzimuthDeg : null;
+    const parts = facadeDeg === null ? [panel.corners] : Facade.visibleParts(panel.corners, target, facadeDeg);
+    if (!parts.length) return { status: 'clear', behindFacade: true, message: 'Champ derrière la façade de l’observateur.' };
+    if (front < 0.001) return { status: 'indeterminate', message: 'Observateur dans le plan des panneaux (à 1 mm près).' };
     const radius = Math.max(...panel.corners.map(norm)), distance = norm(target);
-    return { target, panel, observerId:observer.id, beamSpreadDeg: field.beamSpreadDeg, angularRadius: distance <= radius ? Math.PI : Math.asin(radius / distance) };
+    return { target, panel, parts, facadeDeg, observerId:observer.id, beamSpreadDeg: field.beamSpreadDeg, angularRadius: distance <= radius ? Math.PI : Math.asin(radius / distance) };
+  }
+  function closestPart(parts, panel, target, reflected) {
+    return parts.map((corners) => closestDirection(corners, panel.normal, target, reflected))
+      .reduce((best, next) => next.angleRad < best.angleRad ? next : best);
   }
   function unmaskedPair(prepared, sun, fast = false) {
     if (prepared.status) return prepared;
-    const { target, panel, beamSpreadDeg } = prepared;
+    const { target, panel, beamSpreadDeg, parts = [panel.corners] } = prepared;
     if (sun.elevationDeg <= -sun.radiusDeg) return { status: 'clear', message: 'Soleil sous l’horizon géométrique.' };
     const incident = dot(panel.normal, sun.vector), edge = Math.sin(sun.radiusDeg * D);
     if (incident <= -edge) return { status: 'clear', message: 'Face réfléchissante non éclairée.' };
@@ -169,11 +178,11 @@
     // This simple support-envelope model adds the solar radius exactly once.
     const halfAngleDeg = beamSpreadDeg / 2 + sun.radiusDeg;
     if (fast && angle(reflected, target) > prepared.angularRadius + halfAngleDeg * D + 1e-8) return { status: 'clear' };
-    const closest = closestDirection(panel.corners, panel.normal, target, reflected);
+    const closest = closestPart(parts, panel, target, reflected);
     const separationDeg = closest.angleRad / D;
     const hit = separationDeg <= halfAngleDeg + 1e-8;
     if (hit && (sun.elevationDeg <= sun.radiusDeg || incident <= edge)) {
-      const reaches = visibleDiskReachesObserver(panel, target, beamSpreadDeg * D / 2, sun);
+      const reaches = parts.some((corners) => visibleDiskReachesObserver({ corners, normal: panel.normal }, target, beamSpreadDeg * D / 2, sun));
       return { status: reaches ? 'potential' : 'clear', message: reaches
         ? 'Réflexion potentielle depuis la partie visible du disque solaire.'
         : 'Partie visible du disque solaire hors faisceau pour cet observateur.', point: closest.point };
@@ -197,12 +206,19 @@
     // The masks keep only the parts of the field the eye may see.
     if (!prepared.visible?.length) return result.point;
     const { panel, target } = prepared, reflected = reflect(sun.vector, panel.normal);
-    return prepared.visible.map((patch) => closestDirection(patch, panel.normal, target, reflected))
-      .reduce((best, next) => next.angleRad < best.angleRad ? next : best).point;
+    return closestPart(prepared.visible, panel, target, reflected).point;
   }
   function doubleGlare(prepared, sun, result) {
     const limitDeg = prepared.doubleGlareDeg ?? DOUBLE_GLARE_DEG;
     return limitDeg > 0 && angle(sub(brightestPoint(prepared, sun, result), prepared.target), sun.vector) < limitDeg * D;
+  }
+  // Without masks or facade the Sun is assumed visible. The wall of a facade
+  // hides it like a building would; one proof of hiding is enough.
+  function sunFromEye(prepared, sun) {
+    const wall = Number.isFinite(prepared.facadeDeg) ? Facade.sunSide(sun.vector, prepared.facadeDeg) : 'visible';
+    if (wall === 'hidden') return wall;
+    const mask = prepared.mask || prepared.relief ? Mask.sunFromEye(prepared, sun, Relief) : 'visible';
+    return mask === 'visible' ? wall : mask;
   }
   function evaluatePair(prepared, sun, fast = false) {
     const result = unmaskedPair(prepared, sun, fast);
@@ -211,14 +227,13 @@
       ? Mask.filter(prepared, sun, { reflect, angle, closest: closestDirection }, Relief) || result : result;
     if (masked.status === 'clear' || !doubleGlare(prepared, sun, result)) return masked;
     const double = { ...result, status: 'double', message: 'Double éblouissement : reflet trop proche du Soleil direct, exclu de l’évaluation.' };
-    if (!prepared.mask && !prepared.relief) return double;
+    const eye = sunFromEye(prepared, sun);
     if (masked.status === 'indeterminate') {
       // Only a proof of the Sun seen from the eye closes an open result.
-      if (Mask.sunFromEye(prepared, sun, Relief) !== 'visible') return masked;
+      if (eye !== 'visible') return masked;
       return { ...double, message: 'Double éblouissement : reflet incertain avec les masques, mais l’observateur voit le Soleil ; ce temps n’est pas compté.' };
     }
     if (masked.status !== 'potential') return masked;
-    const eye = Mask.sunFromEye(prepared, sun, Relief);
     if (eye === 'visible') return double;
     if (eye === 'hidden') return { ...masked, message: 'Réflexion potentielle ; Soleil direct masqué pour l’observateur, ce n’est donc pas du double éblouissement.' };
     return { status: 'indeterminate', message: 'Double éblouissement possible : visibilité du Soleil depuis l’observateur non établie.' };
@@ -236,7 +251,7 @@
       ...(project.simulation.relief ? {relief:true} : {}),
       ...(doubleGlareDeg(project) !== DOUBLE_GLARE_DEG ? {doubleGlareDeg:doubleGlareDeg(project)} : {}),
       fields: project.fields.map(({ id, center, widthM, lengthM, azimuthDeg, inclinationDeg, heightM, terrainAltitudeM, beamSpreadDeg, geometryConfirmed }) => ({ id, center, widthM, lengthM, azimuthDeg, inclinationDeg, heightM, terrainAltitudeM, beamSpreadDeg, geometryConfirmed })),
-      observers: project.observers.map(({ id, center, heightM, terrainAltitudeM }) => ({ id, center, heightM, terrainAltitudeM })) });
+      observers: project.observers.map(({ id, center, heightM, terrainAltitudeM, facadeAzimuthDeg }) => ({ id, center, heightM, terrainAltitudeM, facadeAzimuthDeg })) });
   }
   function calculate(project) {
     const rows = [], fields = [];

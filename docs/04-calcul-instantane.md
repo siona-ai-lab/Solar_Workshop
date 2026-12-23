@@ -1,4 +1,4 @@
-# Réflexion instantanée — moteur instant-1.10
+# Réflexion instantanée — moteur instant-1.11
 
 Livraison du 13 octobre 2026 : surfaces planes continues, observateurs fixes, position du Soleil et détection à un instant choisi. Calcul local et déterministe, sans requête réseau ni bibliothèque solaire externe. Aucun code SPA ou Blendtool copié.
 
@@ -34,6 +34,14 @@ Le calcul ramène les directions panneau–observateur dans l’espace des direc
 
 Le résultat vaut pour un horizon horizontal sans réfraction atmosphérique. Une crête, un bâtiment ou de la végétation peuvent masquer ce disque sur le site réel. Un observateur dans le plan à 1 mm près est aussi indéterminé. Ni face arrière ni réflexions multiples.
 
+## Fenêtre en façade
+
+Un observateur peut porter `facadeAzimuthDeg`, l’azimut vers lequel son mur regarde. Le mur est un plan vertical infini qui passe par l’œil. Le moteur garde la partie du champ vue à 95° au plus de cet azimut, soit 5° de marge de chaque côté. Ce secteur est l’union de deux demi-plans : le champ est découpé en une ou deux parties convexes, et chaque test (faisceau, disque partiel, masques, point le plus brillant) porte sur ces parties. Si aucune ne reste, le résultat est `clear`.
+
+Pour le double éblouissement, le mur compte comme un masque. À 85° au plus de l’azimut, le Soleil est devant le mur ; à 95° au moins, il est caché et le reflet compte ; entre les deux, rien n’est prouvé et le reflet est `indeterminate`. Les masques activés s’ajoutent à ce test.
+
+Le mur n’est pas un obstacle pour les autres observateurs. Avant-toits, embrasures et étendue réelle du bâtiment sont ignorés. Le diagramme des directions signale un champ entièrement derrière la façade ; la carte des zones ne tient pas compte des façades.
+
 ## Résultats et interface
 
 Chaque résultat contient instant UTC, version moteur, signature des entrées et une ligne par couple champ–observateur :
@@ -43,7 +51,7 @@ Chaque résultat contient instant UTC, version moteur, signature des entrées et
 - `clear` : pas de réflexion à cet instant sous les hypothèses affichées, avec motif ;
 - `incomplete` : paramètre absent ou géométrie non confirmée/non calculable ;
 - `unsupported` : distance supérieure à 2 km ;
-- `indeterminate` : observateur situé dans le plan des panneaux à la tolérance du moteur.
+- `indeterminate` : observateur situé dans le plan des panneaux à la tolérance du moteur, ou à l’intérieur d’un bâtiment 3D quand ce masque est activé.
 
 Le résumé signale les couples non résolus, même si d’autres sont positifs ou négatifs. Modifications, imports, annulations et débuts de déplacement retirent les résultats précédents. La signature couvre géométrie, orientation, optique, observateurs, instant et version ; un changement de fond de carte ne l’altère pas.
 

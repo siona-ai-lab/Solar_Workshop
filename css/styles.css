@@ -224,6 +224,10 @@ h1, h2, p { overflow-wrap: break-word; }
 .map-handle-rotate { cursor: grab; background: var(--warm); }
 .observer-marker { font-size: 11px; background: #fff; }
 .observer-marker.selected { background: var(--primary); }
+/* Turned to the facade orientation: the wall behind the point, the arrow outward. */
+.observer-facade { position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; }
+.observer-facade::before { content: ''; position: absolute; left: -24px; top: 16px; width: 48px; height: 5px; background: #ffac72; border: 1px solid #102638; box-shadow: 0 0 0 1px #fff; }
+.observer-facade::after { content: ''; position: absolute; left: -7px; top: -27px; border: 7px solid transparent; border-top-width: 0; border-bottom: 9px solid #ffac72; filter: drop-shadow(0 0 1px #102638) drop-shadow(0 0 1px #102638); }
 .slope-arrow span { display: block; text-align: center; line-height: 20px; color: #f1f7ff; font-size: 22px; text-shadow: 0 1px 2px #03111d, 0 0 3px #03111d; }
 
 /* Field inspector and geometry preview */
@@ -269,7 +273,7 @@ legend { font-size: 14px; font-weight: 700; padding: 0 8px 0 0; }
 label { display: block; font-size: 12px; font-weight: 600; line-height: 1.4; }
 #field-form label > span:not(.sr-only) { float: right; color: var(--muted); font-size: 11px; font-weight: 400; }
 #field-form input:not([type=color]):not([type=checkbox]), #field-form textarea,
-#observer-form input, .simulation-controls input, .simulation-controls select {
+#observer-form input, #observer-form select, .simulation-controls input, .simulation-controls select {
   display: block; width: 100%; min-width: 0; margin-top: 6px; padding: 9px;
   border: 1px solid var(--control-border); border-radius: 7px; background: var(--input); color: var(--text);
   font-size: 13px; font-variant-numeric: tabular-nums;
@@ -294,7 +298,10 @@ fieldset > label + .form-grid, .position-details[open] > label, .beam-label, .ch
 .field-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
 .field-actions .button { flex: 1; }
 .observer-inspector { margin-top: 22px; }
-#observer-form input { margin-bottom: 12px; }
+#observer-form input, #observer-form select { margin-bottom: 12px; }
+.observer-wall { margin: 0 0 10px; }
+.observer-wall .observer-inside { color: var(--warm); }
+.observer-facade-note { display: block; color: var(--muted); font-size: 11px; font-weight: 400; }
 .terrain-altitude-control { margin: 5px 0 10px; }
 .terrain-altitude-control .input-help { overflow-wrap: anywhere; }
 .terrain-altitude-control .terrain-unavailable { color: var(--warm); }

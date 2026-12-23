@@ -45,7 +45,7 @@ function app() {
   const sandbox = { Intl, TextEncoder, Date, document: d.document,
     localStorage: { getItem: () => JSON.stringify(p), setItem() {} },
     setTimeout: () => 1, clearTimeout() {}, ResizeObserver: class { observe() {} },
-    SolarProject: P, SolarGeometry: G, SolarSun: require('../js/solar/sun'), SolarReflection: require('../js/solar/reflection'),
+    SolarProject: P, SolarGeometry: G, SolarSun: require('../js/solar/sun'), SolarReflection: require('../js/solar/reflection'), SolarFacade: require('../js/solar/facade'),
     SolarTerrain: { ...T, createService: () => () => {}, createController: config => {
       controller = config; return { sync() {}, pause() {}, resume() {}, cancelAll() {}, status() {}, resumeAll() {} };
     } }, SolarAnnualUI: class { sync() {} invalidate() {} }, SolarMapEditor: function() { return editor; }, addEventListener() {} };

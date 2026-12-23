@@ -8,7 +8,7 @@
     let project, fieldId, key = null, last = null, timer = null;
     const KEYS = { winter: ['21 déc.', '#8fc3ff'], equinox: ['21 mars / 21 sept.', '#64f2ff'], summer: ['21 juin', '#d8b56a'] };
     const STATES = {
-      possible: ['Reflet possible', '#ffac72'], clear: ['Aucun reflet', '#75d6a7'], behind: ['Derrière la face', '#75d6a7'],
+      possible: ['Reflet possible', '#ffac72'], clear: ['Aucun reflet', '#75d6a7'], behind: ['Derrière la face', '#75d6a7'], facade: ['Champ derrière la façade', '#75d6a7'],
       far: ['Au-delà de 2 km', '#b3c4d5'], incomplete: ['Altitude ou hauteur manquante', '#b3c4d5']
     };
     function node(name, attributes, parent = svg) {

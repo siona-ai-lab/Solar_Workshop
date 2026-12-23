@@ -82,6 +82,24 @@
       el('building-status').textContent=row.buildings.length+' '+tr('objets 3D · ©swisstopo')+' · '+
         (!row.complete?tr('Couverture incomplète'):!c.ok?tr('Choisir le bâtiment porteur'):c.excluded?tr('Porteur exclu (orange)'):tr('Tous les bâtiments conservés'));
     }
+    // Mur 3D le plus proche du point, ou null. L'azimut est rapporté au nord
+    // vrai : la grille MN95 en dévie jusqu'à 2° aux extrémités du pays.
+    function wall(observer){
+      if(!current?.simulation.buildings)return null;
+      const p=globalThis.SolarTerrain.lv95(observer.center),items=new Map();
+      for(const row of results)for(const item of row.buildings){
+        const [w,s,e,n]=item.object.bbox;
+        if(p.easting>=w-6&&p.easting<=e+6&&p.northing>=s-6&&p.northing<=n+6)items.set(item.id,item);
+      }
+      const known=Number.isFinite(observer.terrainAltitudeM)&&Number.isFinite(observer.heightM);
+      const found=globalThis.SolarFacade.nearestWall([...items.values()],[p.easting,p.northing],
+        known?observer.terrainAltitudeM+observer.heightM:null,observer.facadeAzimuthDeg);
+      if(!found)return null;
+      const at=(x,y)=>globalThis.SolarBuildingMask.position(x,y,observer.center),[x,y]=found.placed;
+      const center=at(x,y);
+      return {inside:found.inside,distanceM:found.distanceM,center:{lat:center.lat,lng:center.lng},
+        azimuthDeg:globalThis.SolarGeometry.bearing(center,at(x+10*found.normal[0],y+10*found.normal[1]))};
+    }
     function sync(project,selection){
       current=project;selected=selection;
       const key=JSON.stringify(project.simulation.buildings ? [project.fields.map(f=>[f.id,f.center,f.widthM,f.lengthM,f.azimuthDeg]),project.observers.map(o=>[o.id,o.center])] : false);
@@ -101,6 +119,6 @@
     el('use-buildings').onchange=e=>change(p=>{p.simulation.buildings=e.target.checked;});
     el('host-building').onchange=e=>change(p=>{p.fields.find(f=>f.id===selected).hostBuilding=e.target.value;});
     el('retry-buildings').onclick=()=>{signature=null;loader=null;invalidate();sync(current,selected);};
-    return {sync,data};
+    return {sync,data,wall};
   };
 })();

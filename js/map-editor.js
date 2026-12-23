@@ -540,7 +540,8 @@
       for (const [index, observer] of observers.entries()) {
         const marker = L.marker(observer.center, {
           draggable: true, autoPan: true, title: observer.name,
-          icon: L.divIcon({ className: 'observer-marker' + (observer.id === selectedId ? ' selected' : ''), html: String(index + 1), iconSize: [28, 28], iconAnchor: [14, 14] })
+          icon: L.divIcon({ className: 'observer-marker' + (observer.id === selectedId ? ' selected' : ''), html: String(index + 1) +
+            (Number.isFinite(observer.facadeAzimuthDeg) ? '<i class="observer-facade" style="transform:rotate(' + Number(observer.facadeAzimuthDeg) + 'deg)"></i>' : ''), iconSize: [28, 28], iconAnchor: [14, 14] })
         }).addTo(this.observerLayer);
         const label = document.createElement('span');
         label.textContent = observer.name;

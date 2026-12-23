@@ -118,6 +118,10 @@
       this.$('annual-summary-rows').replaceChildren(...this.summary.rows.map((row) => {
         const tr = document.createElement('tr'), g = row.geometry, t = row.timing;
         const name = document.createElement('th'); name.scope = 'row'; name.textContent = row.name;
+        if (Number.isFinite(row.facadeAzimuthDeg)) {
+          const facade = document.createElement('small'); facade.className = 'observer-facade-note';
+          facade.textContent = translate('Façade ') + this.num(row.facadeAzimuthDeg, 0) + '°'; name.append(facade);
+        }
         const count = (index) => {
           const range = t.countRanges[index];
           if (!t.bounded || !range) return '—';

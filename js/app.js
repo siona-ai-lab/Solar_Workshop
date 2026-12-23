@@ -8,6 +8,7 @@
   const STORAGE_KEY = 'siona.solar.project.v2';
   const Sun = window.SolarSun;
   const Reflection = window.SolarReflection;
+  const Facade = window.SolarFacade;
   const number = (value, digits = 1) => new Intl.NumberFormat('en-CH', { maximumFractionDigits: digits }).format(value);
   const undoStack = [];
   const redoStack = [];
@@ -118,7 +119,7 @@
 
   // Relief data arrive after the last render: refresh the zone map too.
   const reliefUI = SolarReliefUI(change, () => { invalidateResults(); zonesUI?.sync(project); });
-  const buildingUI=SolarBuildingUI(editor,change,invalidateResults);
+  const buildingUI=SolarBuildingUI(editor,change,()=>{invalidateResults();renderFacade();});
   const zonesUI = globalThis.SolarZonesUI?.(editor, () => reliefUI.data());
   const directionsUI = globalThis.SolarDirectionsUI?.();
 
@@ -266,6 +267,7 @@
     renderResults();
     terrain?.sync();
     buildingUI.sync(project,selectedId);
+    renderFacade();
     reliefUI.sync(project);
   }
 
@@ -550,7 +552,7 @@
       notify(translate('Point ajouté. Son altitude est en cours de recherche ; indiquez la hauteur du point observé.')); $('observer-name').focus({ preventScroll: true });
     }
   }
-  const observerControls = { name: 'observer-name', lat: 'observer-lat', lng: 'observer-lng', terrainAltitudeM: 'observer-altitude', heightM: 'observer-height' };
+  const observerControls = { name: 'observer-name', lat: 'observer-lat', lng: 'observer-lng', terrainAltitudeM: 'observer-altitude', heightM: 'observer-height', facadeAzimuthDeg: 'observer-facade' };
   function renderObservers(preserveInput) {
     if (!selectedObserver()) selectedObserverId = project.observers.at(-1)?.id || null;
     const observer = selectedObserver();
@@ -575,12 +577,58 @@
     if (observer) for (const [key, id] of Object.entries(observerControls)) {
       const value = ['lat', 'lng'].includes(key) ? observer.center[key] : observer[key];
       if (!preserveInput || document.activeElement !== $(id)) {
-        $(id).value = value === null ? '' : value;
+        $(id).value = value === null || value === undefined ? '' : key === 'facadeAzimuthDeg' ? Number(value.toFixed(1)) : value;
         $(id).setCustomValidity('');
       }
     }
     editor.renderObservers(project.observers, selectedObserverId);
   }
+  let wall = null;
+  function renderFacade() {
+    const observer = selectedObserver(), facade = Facade.defined(observer);
+    $('observer-view').value = facade ? 'facade' : 'free';
+    $('observer-facade-field').hidden = !facade;
+    // A hidden required input would block the form validation.
+    $('observer-facade').disabled = !facade;
+    wall = observer ? buildingUI.wall(observer) : null;
+    const show = Boolean(wall && (wall.inside || facade));
+    $('observer-wall').hidden = !show;
+    if (!show) return;
+    const degrees = number(wall.azimuthDeg, 0) + '°';
+    $('observer-wall-status').classList.toggle('observer-inside', wall.inside);
+    $('observer-wall-status').textContent = wall.inside
+      ? translate('Ce point est à l’intérieur d’un bâtiment 3D : ses murs cachent les reflets. Mur proposé, orienté à ') + degrees + '.'
+      : translate('Mur 3D le plus proche : ') + number(wall.distanceM, 1) + translate(' m, orienté à ') + degrees + '.';
+    $('observer-wall-use').textContent = translate(wall.inside ? 'Placer devant ce mur' : 'Reprendre cette orientation');
+    $('observer-wall-use').hidden = !wall.inside && Facade.difference(wall.azimuthDeg, observer.facadeAzimuthDeg) < 0.5;
+  }
+  function changeObserver(mutator) {
+    const id = selectedObserverId;
+    return change((next) => mutator(next.observers.find((o) => o.id === id)));
+  }
+  // Without a 3D wall, start facing the nearest field: this hides none of it.
+  function suggestedFacade(observer) {
+    if (wall) return wall.azimuthDeg;
+    const gap = (field) => { const d = Geometry.localOffset(observer.center, field.center); return Math.hypot(d.eastM, d.northM); };
+    const field = project.fields.slice().sort((a, b) => gap(a) - gap(b))[0];
+    return field ? Geometry.bearing(observer.center, field.center) : 180;
+  }
+  $('observer-view').addEventListener('change', () => {
+    const observer = selectedObserver();
+    if (!observer) return;
+    const azimuth = Math.round(suggestedFacade(observer)) % 360;
+    if ($('observer-view').value !== 'facade') changeObserver((o) => { delete o.facadeAzimuthDeg; });
+    else if (changeObserver((o) => { o.facadeAzimuthDeg = azimuth; })) notify(translate('Fenêtre en façade : vérifiez l’orientation proposée.'));
+  });
+  $('observer-wall-use').addEventListener('click', () => {
+    if (!wall) return;
+    const { inside, center, azimuthDeg } = wall;
+    const moved = changeObserver((o) => {
+      o.facadeAzimuthDeg = Number(azimuthDeg.toFixed(1));
+      if (inside) o.center = center;
+    }) && inside;
+    if (moved) notify(translate('Point placé devant un mur orienté à ') + number(azimuthDeg, 0) + translate('°. Vérifiez que c’est la bonne fenêtre, sinon déplacez-le.'));
+  });
   $('place-observer').addEventListener('click', () => {
     if (editor.placingObserver) editor.cancelObserverPlacement(); else editor.startObserverPlacement();
   });
@@ -802,6 +850,7 @@
   window.addEventListener('pageshow', () => terrain.sync());
   window.addEventListener('solar-languagechange', () => {
     buildingUI.sync(project,selectedId);
+    renderFacade();
     reliefUI.sync(project);
     zonesUI?.sync(project, true);
     directionsUI?.sync(project, selectedId, true);

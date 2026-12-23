@@ -10,7 +10,7 @@ function workshop(search) {
   const document = { documentElement: {}, querySelectorAll: () => [], getElementById: () => selector };
   const app = vm.createContext({ document, location, URL, Event, TextEncoder, window: new EventTarget(),
     history: { replaceState(_state, _title, url) { location.href = url.href; } } });
-  for (const file of ['english', 'i18n', 'geometry', 'project', 'solar/sun', 'solar/reflection', 'solar/annual', 'solar/assessment']) {
+  for (const file of ['english', 'i18n', 'geometry', 'project', 'solar/facade', 'solar/sun', 'solar/reflection', 'solar/annual', 'solar/assessment']) {
     vm.runInContext(fs.readFileSync(path.join(__dirname, '../js', file + '.js'), 'utf8'), app);
   }
   return { app, change(language) { selector.value = language; selector.dispatchEvent(new Event('change')); } };

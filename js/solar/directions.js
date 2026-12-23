@@ -42,6 +42,7 @@
     const [az, el] = angles(unit);
     const placed = { ...base, azimuthDeg: az, elevationDeg: el, distanceM: distance };
     if (pair.status === 'unsupported') return { ...placed, state: 'far' };
+    if (pair.behindFacade) return { ...placed, state: 'facade' };
     if (pair.status === 'clear') return { ...placed, state: 'behind' };
     if (pair.status) return { ...placed, state: 'possible' };
     if (distance <= extent) return { ...placed, state: 'possible' };

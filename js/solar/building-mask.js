@@ -119,13 +119,30 @@
     const t=dot(ac,q)/det;
     return t>1e-6 && t<max-1e-6 && accept(add(p,d,t));
   }
+  // Un œil placé derrière son propre mur ne verrait plus rien : ce serait une
+  // fausse preuve d'absence de reflet. Le point est à l'intérieur d'un objet si
+  // le ciel et huit directions horizontales sont tous bouchés par cet objet.
+  function enclosing(prep){
+    if(prep.enclosing)return prep.enclosing;
+    const {mask,target}=prep,dirs=[[0.01,0.02,1]];
+    for(let i=0;i<8;i++){const a=(i+0.37)*Math.PI/4;dirs.push([Math.sin(a),Math.cos(a),0]);}
+    return prep.enclosing=[...(mask?.groups||[]),...(mask?.host||[])].filter(g=>
+      target.every((v,i)=>v>=g.low[i]&&v<=g.high[i])&&
+      dirs.every(d=>g.tris.some(t=>intersectsRay(target,d,t,Infinity,()=>true))));
+  }
   function filter(prep,sun,helpers,terrain){
+    const all=prep.mask?.groups||[],own=enclosing(prep),groups=all.filter(g=>!own.includes(g));
+    const result=paths(prep,sun,helpers,terrain,groups);
+    // Les autres obstacles peuvent encore prouver l'absence de reflet.
+    if(groups.length===all.length||result?.status==='clear')return result;
+    return {status:'indeterminate',message:'Point d’observation à l’intérieur d’un bâtiment 3D : placez-le devant le mur.'};
+  }
+  function paths(prep,sun,helpers,terrain,groups){
     const mask=prep.mask,{panel,target,relief}=prep;
-    const groups=mask?.groups||[];
     const buildingsComplete=!mask||(mask.observerCoverage?.[prep.observerId]??mask.complete);
     if(!relief && !groups.length && buildingsComplete)return null;
     if(!prep.visible){
-      let patches=[panel.corners];
+      let patches=prep.parts||[panel.corners];
       const all=[...panel.corners,target], low=[0,1,2].map(i=>Math.min(...all.map(p=>p[i]))),high=[0,1,2].map(i=>Math.max(...all.map(p=>p[i])));
       for(const group of groups){
         if(group.low.some((v,i)=>v>high[i]||group.high[i]<low[i]))continue;
@@ -241,6 +258,7 @@
   // 'unknown' sinon : l'absence de données ne vaut ni preuve ni exclusion.
   const EYE_RADIUS=300;
   function sunFromEye(prep,sun,terrain){
+    if(enclosing(prep).length)return 'unknown';
     const mask=prep.mask,{target,relief}=prep,radius=sun.radiusDeg*Math.PI/180;
     const s=sun.vector,u=unit(cross(s,Math.abs(s[2])<0.9?[0,0,1]:[1,0,0])),v=cross(s,u),k=Math.tan(radius);
     const dirs=[[-1,-1],[-1,1],[1,-1],[1,1]].map(([i,j])=>add(add(s,u,k*i),v,k*j));

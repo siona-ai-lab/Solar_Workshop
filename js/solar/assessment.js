@@ -7,7 +7,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function (Reflection) {
   'use strict';
   const translate = globalThis.SolarI18n?.t || ((key) => key);
-  const VERSION = 'decision-1.4';
+  const VERSION = 'decision-1.5';
   const REFERENCES = Object.freeze({ surfaceM2: 10, distanceM: 100, ratio: 1 / 8, angleDeg: 6.5,
     annualLowHours: 20, annualMaxHours: 60, mediumMaxDays: 60, longMaxDays: 20, maxDailyMinutes: 120 });
   const finite = (n) => typeof n === 'number' && Number.isFinite(n);
@@ -119,7 +119,7 @@
         const skipped = pairs.some(p => p.issue && p.unknown.some(span =>
           span.startMs === result.startMs && span.endMs === result.endMs));
         const time = timing(result.observers.find((o) => o.observerId === observer.id), !skipped);
-        return { observerId: observer.id, name: observer.name, geometry: shape, timing: time,
+        return { observerId: observer.id, name: observer.name, facadeAzimuthDeg: observer.facadeAzimuthDeg ?? null, geometry: shape, timing: time,
           risk: risk(time, shape.complete), partial: !time.complete || !shape.complete,
           // Every open hour is bounded, so the indicator already covers the worst case.
           uncertaintyIncluded: !time.complete && time.bounded === true && shape.complete,
@@ -145,6 +145,9 @@
       [...row.risk.reasons, ...row.issues].join(' '), summary.engine, summary.version, numeric(row.timing.upperHours, 6), numeric(row.timing.upperDailyMinutes, 4),
       ...row.timing.countRanges.flatMap(range => row.timing.bounded && range ? [range.min, range.max] : ['', '']),
       numeric(row.timing.doubleHours, 6), summary.doubleGlareDeg]);
+    if (summary.rows.some((row) => finite(row.facadeAzimuthDeg))) {
+      rows.forEach((row, i) => row.push(i ? summary.rows[i - 1].facadeAzimuthDeg ?? '' : 'orientation_facade_deg'));
+    }
     if(summary.buildingMask) rows.forEach((row,i)=>row.push(i ? true : 'masque_batiments_3d'));
     if(summary.reliefMask) rows.forEach((row,i)=>row.push(...(i ? [summary.reliefMask,summary.reliefRangeKm] : ['edition_relief','horizon_relief_km'])));
     rows[0] = rows[0].map((header) => translate(header));

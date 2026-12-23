@@ -8,30 +8,31 @@
   <title>Atelier solaire · Siona AI</title>
   <link rel="icon" href="assets/sun.svg" type="image/svg+xml">
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
-  <link rel="stylesheet" href="css/styles.css?v=instant-1.10-a">
-  <script defer src="js/english.js?v=instant-1.10-a"></script>
-  <script defer src="js/i18n.js?v=instant-1.10-a"></script>
+  <link rel="stylesheet" href="css/styles.css?v=instant-1.11-a">
+  <script defer src="js/english.js?v=instant-1.11-a"></script>
+  <script defer src="js/i18n.js?v=instant-1.11-a"></script>
   <script defer src="vendor/leaflet/leaflet.js"></script>
-  <script defer src="js/geometry.js?v=instant-1.10-a"></script>
-  <script defer src="js/project.js?v=instant-1.10-a"></script>
-  <script defer src="js/terrain.js?v=instant-1.10-a"></script>
-  <script defer src="js/solar/building-domain.js?v=instant-1.10-a"></script>
-  <script defer src="js/solar/building-mask.js?v=instant-1.10-a"></script>
-  <script defer src="js/building-ui.js?v=instant-1.10-a"></script>
-  <script defer src="js/solar/relief.js?v=instant-1.10-a"></script>
-  <script defer src="js/relief-ui.js?v=instant-1.10-a"></script>
-  <script defer src="js/zones-ui.js?v=instant-1.10-a"></script>
-  <script defer src="js/directions-ui.js?v=instant-1.10-a"></script>
-  <script defer src="js/solar/sun.js?v=instant-1.10-a"></script>
-  <script defer src="js/solar/reflection.js?v=instant-1.10-a"></script>
-  <script defer src="js/solar/zones.js?v=instant-1.10-a"></script>
-  <script defer src="js/solar/directions.js?v=instant-1.10-a"></script>
-  <script defer src="js/solar/assessment.js?v=instant-1.10-a"></script>
-  <script defer src="js/solar/annual.js?v=instant-1.10-a"></script>
-  <script defer src="js/solar/annual-runner.js?v=instant-1.10-a"></script>
-  <script defer src="js/annual-ui.js?v=instant-1.10-a"></script>
-  <script defer src="js/map-editor.js?v=instant-1.10-a"></script>
-  <script defer src="js/app.js?v=instant-1.10-a"></script>
+  <script defer src="js/geometry.js?v=instant-1.11-a"></script>
+  <script defer src="js/project.js?v=instant-1.11-a"></script>
+  <script defer src="js/terrain.js?v=instant-1.11-a"></script>
+  <script defer src="js/solar/facade.js?v=instant-1.11-a"></script>
+  <script defer src="js/solar/building-domain.js?v=instant-1.11-a"></script>
+  <script defer src="js/solar/building-mask.js?v=instant-1.11-a"></script>
+  <script defer src="js/building-ui.js?v=instant-1.11-a"></script>
+  <script defer src="js/solar/relief.js?v=instant-1.11-a"></script>
+  <script defer src="js/relief-ui.js?v=instant-1.11-a"></script>
+  <script defer src="js/zones-ui.js?v=instant-1.11-a"></script>
+  <script defer src="js/directions-ui.js?v=instant-1.11-a"></script>
+  <script defer src="js/solar/sun.js?v=instant-1.11-a"></script>
+  <script defer src="js/solar/reflection.js?v=instant-1.11-a"></script>
+  <script defer src="js/solar/zones.js?v=instant-1.11-a"></script>
+  <script defer src="js/solar/directions.js?v=instant-1.11-a"></script>
+  <script defer src="js/solar/assessment.js?v=instant-1.11-a"></script>
+  <script defer src="js/solar/annual.js?v=instant-1.11-a"></script>
+  <script defer src="js/solar/annual-runner.js?v=instant-1.11-a"></script>
+  <script defer src="js/annual-ui.js?v=instant-1.11-a"></script>
+  <script defer src="js/map-editor.js?v=instant-1.11-a"></script>
+  <script defer src="js/app.js?v=instant-1.11-a"></script>
 </head>
 <body>
   <a class="skip-link" href="#draw-field">Aller à l’éditeur</a>
@@ -118,6 +119,10 @@
           <div class="form-grid"><label>Altitude terrain LN02 · m<input id="observer-altitude" aria-describedby="observer-altitude-status" name="terrainAltitudeM" type="number" min="-500" max="9000" step="any" placeholder="Inconnue"></label><div class="label-with-help"><label>Hauteur des yeux · m<input id="observer-height" name="heightM" type="number" min="0" max="200" step="any" placeholder="Inconnue"></label><button type="button" class="help-button" aria-expanded="false" aria-controls="help-eyes" aria-label="Aide : hauteur des yeux">?</button></div></div>
           <div id="help-eyes" class="help-text" hidden><p>Hauteur des yeux au-dessus du sol, par exemple à une fenêtre d’étage. Si vous laissez ce champ vide, le calcul ne peut pas conclure pour ce point.</p></div>
           <div class="terrain-altitude-control"><p id="observer-altitude-status" class="input-help" role="status"></p><button id="observer-altitude-auto" type="button" class="text-button">Utiliser l’altitude automatique</button></div>
+          <label>Vue<select id="observer-view"><option value="free">Point libre</option><option value="facade">Fenêtre en façade</option></select></label>
+          <div id="observer-facade-field" class="label-with-help" hidden><label>Orientation du mur · °<input id="observer-facade" name="facadeAzimuthDeg" type="number" min="0" max="360" step="any" required></label><button type="button" class="help-button" aria-expanded="false" aria-controls="help-facade" aria-label="Aide : fenêtre en façade">?</button></div>
+          <div id="help-facade" class="help-text" hidden><p>Direction vers laquelle la fenêtre regarde : 0° nord · 90° est · 180° sud · 270° ouest. Sur la carte, le trait est le mur et la pointe montre l’extérieur.</p><p>Les reflets venus de derrière le mur ne comptent pas. Le mur peut aussi cacher le Soleil : il n’y a alors pas de double éblouissement. Une marge de 5° est gardée de chaque côté.</p><p>Pour une terrasse, un balcon ouvert ou une rue, gardez « Point libre ». Pour une pièce d’angle, placez un observateur par façade.</p></div>
+          <div id="observer-wall" class="observer-wall" hidden><p id="observer-wall-status" class="input-help" role="status"></p><button id="observer-wall-use" type="button" class="text-button"></button></div>
           <p id="observer-error" class="form-error" role="alert" hidden></p>
           <div class="field-actions"><button id="focus-observer" type="button" class="button secondary">Centrer</button><button id="delete-observer" type="button" class="button danger">Supprimer l’observateur</button></div>
         </form>

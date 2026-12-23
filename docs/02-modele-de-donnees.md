@@ -29,6 +29,7 @@ Le tableau facultatif `measurements` conserve les mesures de la carte. Chaque se
 - `azimuthDeg` : nord 0°, est 90°, sud 180°, ouest 270°. L’axe de profondeur indique le sens descendant de la pente. Une rotation de 180° conserve l’emprise mais inverse la pente et change le résultat physique.
 - `inclinationDeg` : angle par rapport à l’horizontale. Surface continue, coplanaire, sans interstices ni rangées indépendantes.
 - Champ : `heightM` est la hauteur du centre de la surface au-dessus du terrain à son centre. Observateur : hauteur du point réellement observé au-dessus de son propre terrain.
+- Observateur : `facadeAzimuthDeg`, facultatif, est l’azimut extérieur du mur d’une fenêtre (0° nord, 90° est). Absent, l’observateur est un point libre. Une version plus ancienne de l’Atelier ignore ce champ et traite la fenêtre comme un point libre.
 - Toutes les altitudes terrain sont déclarées en LN02. L’interface peut récupérer ces valeurs sur geo.admin.ch ; le moteur utilise les altitudes enregistrées sans appel réseau. Ne pas les mélanger avec des altitudes ellipsoïdales GPS.
 - Valeurs inconnues : `null`, jamais zéro par défaut. `0` est une valeur réelle. Le dessin reste possible avec des données incomplètes ; les couples concernés ne sont pas déclarés sans reflet.
 - `beamSpreadDeg` est une ouverture totale : son demi-angle vaut la moitié. Le rayon angulaire solaire est ajouté séparément. Zéro représente un miroir idéal sous un Soleil étendu.

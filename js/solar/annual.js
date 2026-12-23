@@ -5,7 +5,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function (Sun, Reflection) {
   'use strict';
   const translate = globalThis.SolarI18n?.t || ((key) => key);
-  const VERSION = 'annual-1.11';
+  const VERSION = 'annual-1.12';
   const STEP_MS = 60000, TOLERANCE_MS = 1000;
   const state = (value) => ['potential', 'double', 'clear'].includes(value.status) ? value.status : 'unknown';
   const sample = value => state(value) === 'unknown' ? 'unknown:' + (value.message || '') : value.status;
@@ -162,7 +162,7 @@
       ...(project.simulation.relief ? {reliefMask:project.reliefData?.edition || 'indisponible', reliefRangeKm:100} : {}),
       boundaryToleranceMs: TOLERANCE_MS, startMs, endMs, samples, refinements,
       complete: observers.every((o) => o.complete), pairs: outputPairs, observers,
-      names: { fields: project.fields.map(({id, name}) => ({id, name})), observers: project.observers.map(({id, name}) => ({id, name})) } };
+      names: { fields: project.fields.map(({id, name}) => ({id, name})), observers: project.observers.map(({id, name, facadeAzimuthDeg}) => ({id, name, ...(Number.isFinite(facadeAzimuthDeg) ? {facadeAzimuthDeg} : {})})) } };
   }
   function csvCell(value) {
     let text = String(value ?? '');
@@ -199,6 +199,9 @@
       }
     } else throw new Error(translate('Export inconnu.'));
     rows.forEach((row,i)=>row.push(i ? result.doubleGlareDeg ?? 20 : 'angle_double_eblouissement_deg'));
+    const facades = new Map(result.names.observers.filter((o) => Number.isFinite(o.facadeAzimuthDeg)).map((o) => [o.id, o.facadeAzimuthDeg]));
+    const observerColumn = rows[0].indexOf('observateur_id');
+    if (facades.size) rows.forEach((row, i) => row.push(i ? facades.get(row[observerColumn]) ?? '' : 'orientation_facade_deg'));
     if(result.buildingMask) rows.forEach((row,i)=>row.push(i ? true : 'masque_batiments_3d'));
     if(result.reliefMask) rows.forEach((row,i)=>row.push(...(i ? [result.reliefMask,result.reliefRangeKm] : ['edition_relief','horizon_relief_km'])));
     rows[0] = rows[0].map((header) => translate(header));
